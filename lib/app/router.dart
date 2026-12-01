@@ -13,6 +13,8 @@ import '../screens/home.dart';
 import '../screens/meal_detail.dart';
 import '../screens/meals.dart';
 import '../screens/news.dart';
+import '../screens/notifications.dart';
+import '../screens/reminder_settings.dart';
 import '../screens/profile.dart';
 import '../screens/progress.dart';
 import '../screens/scan.dart';
@@ -100,6 +102,8 @@ GoRouter buildRouter(AppState state) {
       ),
       GoRoute(path: '/water', builder: (_, _) => const WaterScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: '/reminders', builder: (_, _) => const ReminderSettingsScreen()),
     ],
   );
 }

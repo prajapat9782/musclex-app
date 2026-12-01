@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../logic/dates.dart';
+import '../logic/reminders.dart';
 import 'models.dart';
 
 /// All reads and writes go through here. Row Level Security in Supabase
@@ -220,10 +221,30 @@ class Repo {
 
   static Future<void> deletePost(String id) => _db.from('posts').delete().eq('id', id);
 
+  // ---- notifications ------------------------------------------------------------
+
+  static Future<List<Map<String, dynamic>>> notifications({DateTime? before}) async {
+    final rows = await _db.rpc(
+      'my_notifications',
+      params: {'before': (before ?? DateTime.now().add(const Duration(minutes: 1))).toUtc().toIso8601String(), 'page_size': 50},
+    ) as List;
+    return rows.map((r) => (r as Map).cast<String, dynamic>()).toList();
+  }
+
+  static Future<int> unreadCount() async {
+    final res = await _db.from('notifications').select('id').isFilter('read_at', null).count(CountOption.exact);
+    return res.count;
+  }
+
+  static Future<void> markAllRead() => _db.from('notifications').update({'read_at': DateTime.now().toUtc().toIso8601String()}).isFilter('read_at', null);
+
+  static Future<void> deleteNotification(String id) => _db.from('notifications').delete().eq('id', id);
+
   // ---- account ----------------------------------------------------------------
 
   static Future<void> deleteAccount() async {
     await _db.rpc('delete_my_account');
+    await Reminders.cancelAll();
     await _db.auth.signOut();
   }
 }

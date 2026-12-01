@@ -7,12 +7,14 @@ import 'app/env.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'data/app_state.dart';
+import 'logic/reminders.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseKey);
   final settings = AppSettings();
   await settings.load();
+  await Reminders.init();
   runApp(MuscleXApp(settings: settings, state: AppState()));
 }
 
@@ -27,6 +29,20 @@ class MuscleXApp extends StatefulWidget {
 
 class _MuscleXAppState extends State<MuscleXApp> {
   late final router = buildRouter(widget.state);
+
+  @override
+  void initState() {
+    super.initState();
+    // Tapping a reminder opens the screen it is about.
+    Reminders.onOpen = (route) => router.push(route);
+    final launch = Reminders.launchRoute;
+    if (launch != null) {
+      Reminders.launchRoute = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (widget.state.signedIn) router.push(launch);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

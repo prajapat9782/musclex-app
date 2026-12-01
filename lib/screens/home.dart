@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
+import '../logic/reminders.dart';
 import '../logic/workout_draft.dart';
 import '../logic/workout_plan.dart';
 import '../ui/kit.dart';
@@ -30,8 +31,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final today = todayKey();
   Map<String, Set<String>> habits = {};
   Totals eaten = const Totals(0, 0, 0, 0);
-  int water = 0, completed = 0;
+  int water = 0, completed = 0, unread = 0;
   WorkoutDraft? draft;
+  ReminderSettings? reminders;
   String? error;
 
   @override
@@ -48,6 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
         Repo.water(today),
         Repo.completedWorkouts(),
         WorkoutDraft.load(),
+        Repo.unreadCount(),
+        ReminderSettings.load(daysPerWeek: context.read<AppState>().profile?.daysPerWeek ?? 4),
       ]);
       if (!mounted) return;
       setState(() {
@@ -56,11 +60,42 @@ class _HomeScreenState extends State<HomeScreen> {
         water = (r[2] as Map<String, int>)[today] ?? 0;
         completed = r[3] as int;
         draft = r[4] as WorkoutDraft?;
+        unread = r[5] as int;
+        reminders = r[6] as ReminderSettings;
         error = null;
       });
+      reschedule();
     } catch (e) {
       if (mounted) setState(() => error = errorText(e));
     }
+  }
+
+  /// Keeps phone reminders in step with today: no streak alert once a habit is ticked.
+  void reschedule() {
+    final s = reminders;
+    final p = context.read<AppState>().profile;
+    if (s == null || p == null) return;
+    Reminders.apply(s, tickedToday: (habits[today] ?? {}).isNotEmpty, workoutTitle: nextSession(p.daysPerWeek, completed).title);
+  }
+
+  Future<void> enableReminders() async {
+    final s = reminders ?? await ReminderSettings.load();
+    s
+      ..asked = true
+      ..allowed = await Reminders.requestPermission();
+    await s.save();
+    if (!mounted) return;
+    setState(() => reminders = s);
+    reschedule();
+    showSnack(context, s.allowed ? 'Reminders on. Change them anytime in Profile.' : 'Notifications are off for MuscleX in your phone settings.');
+  }
+
+  Future<void> dismissReminders() async {
+    final s = reminders;
+    if (s == null) return;
+    s.asked = true;
+    await s.save();
+    if (mounted) setState(() {});
   }
 
   Future<void> toggle(String id) async {
@@ -68,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => done ? habits.putIfAbsent(today, () => {}).add(id) : habits[today]?.remove(id));
     try {
       await Repo.setHabit(today, id, done);
+      reschedule();
     } catch (e) {
       if (mounted) showSnack(context, errorText(e));
       load();
@@ -108,6 +144,38 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(
             child: Col([Txt(DateFormat('EEEE, d MMM').format(DateTime.now()), v: TV.small, muted: true), Txt('Hey, $name', v: TV.title)], gap: 4),
           ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              RoundButton(
+                icon: Icons.notifications_none_rounded,
+                label: unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
+                onTap: () async {
+                  await context.push('/notifications');
+                  load();
+                },
+              ),
+              if (unread > 0)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: ExcludeSemantics(
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 20),
+                      height: 20,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: c.flame,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: c.bg, width: 2),
+                      ),
+                      child: Txt(unread > 9 ? '9+' : '$unread', v: TV.small, size: 10, color: c.bg),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           Semantics(
             button: true,
             label: 'Profile and settings',
@@ -117,8 +185,22 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Avatar(name, seed: 'me'),
             ),
           ),
-        ]),
+        ], gap: 8),
         ErrorNote(error),
+        if (Reminders.supported && reminders != null && !reminders!.asked)
+          Box(
+            highlight: true,
+            child: Col([
+              RowX([Icon(Icons.notifications_active_outlined, color: c.accentInk), const Expanded(child: Txt('Turn on reminders?', v: TV.bodyStrong))]),
+              const Txt('A nudge on your training days, and an alert before your streak breaks.', v: TV.small, muted: true),
+              RowX([
+                Expanded(
+                  child: Btn('Not now', kind: BtnKind.secondary, height: 44, onTap: dismissReminders),
+                ),
+                Expanded(child: Btn('Turn on', height: 44, onTap: enableReminders)),
+              ], gap: 10),
+            ]),
+          ),
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(

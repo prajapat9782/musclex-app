@@ -117,6 +117,10 @@ class ProfileScreen extends StatelessWidget {
             Toggle(label: 'Public progress', value: p.isPublic, onChanged: (v) => app.update((p) => p.isPublic = v)),
           ]),
         ]),
+        section('Notifications', [
+          Btn('Reminders', kind: BtnKind.secondary, height: 48, icon: Icons.alarm_rounded, onTap: () => context.push('/reminders')),
+          Btn('Notification inbox', kind: BtnKind.secondary, height: 48, icon: Icons.notifications_none_rounded, onTap: () => context.push('/notifications')),
+        ]),
         section('News topics · ${p.newsTopics.length} saved', [
           Wrap(
             spacing: 8,

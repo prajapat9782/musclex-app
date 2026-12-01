@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../logic/reminders.dart';
 import 'models.dart';
 import 'repo.dart';
 
@@ -72,7 +73,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> resetPassword(String email) => Supabase.instance.client.auth.resetPasswordForEmail(email.trim());
 
-  Future<void> signOut() => Supabase.instance.client.auth.signOut();
+  Future<void> signOut() async {
+    await Reminders.cancelAll();
+    await Supabase.instance.client.auth.signOut();
+  }
 
   @override
   void dispose() {

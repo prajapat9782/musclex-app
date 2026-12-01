@@ -19,7 +19,9 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | Progress: workouts this week, 7-day calories, records, recent workouts | ✅ |
 | Meal plan, food diary, log food (USDA + Open Food Facts), meal details, barcode scanner | ✅ |
 | Water tracker, profile settings (theme, accent, units, privacy), account deletion | ✅ |
-| Notifications | ⏭ next |
+| **Notifications inbox**: cheers and new followers (created by the database), follow back, swipe to delete, unread badge on Home | ✅ new |
+| **Reminders on the phone**: workout reminder on training days, streak alert only if nothing is ticked, water every 2 h; times and days in Profile → Reminders | ✅ new |
+| Server push (FCM/APNs) for cheers while the app is closed | ⏭ needs a Firebase project |
 | News | ⏸ on hold |
 
 ## Run it
@@ -48,13 +50,15 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 1. `0001_init.sql` — profiles, food entries, saved meals, water, habits, weight
 2. `0002_workouts_community.sql` — exercises, workouts, sets, follows, posts, cheers, and the community functions
 3. `0003_grants_and_policy_tuning.sql` — table permissions and faster access rules
+4. `0004_notifications.sql` — notification inbox filled by triggers on cheers and follows
 
-All three are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All four are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 
 - Every table has Row Level Security: you can only read and write your own rows.
 - Other athletes are only reachable through four functions — `community_feed`, `top_streaks`, `search_athletes`, `athlete_profile` — which return name, goal, streak, posts and top lifts for **public** profiles only. Weight, age, food and water are never shared.
+- Notifications are created only by database triggers; users can read, mark read and delete their own, never create or edit them.
 - Turning off "Public progress" in Profile hides you from the feed, search and leaderboards immediately.
 
 ## Project layout
@@ -64,10 +68,10 @@ lib/
   main.dart            app start, Supabase, theme
   app/                 env, theme (dark/light, accent, units), router
   data/                models, Supabase access (repo.dart), signed-in state
-  logic/               calorie maths, dates & streaks, food search, workout plans, workout draft
+  logic/               calorie maths, dates & streaks, food search, workout plans, workout draft, reminders
   ui/kit.dart          shared widgets
   screens/             one file per screen
-test/                  unit tests for the calculations
+test/                  unit tests for calculations and reminder scheduling
 supabase/migrations/   database schema
 design/                UI design source (screens from the design canvas)
 ```
