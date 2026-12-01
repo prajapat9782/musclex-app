@@ -194,7 +194,7 @@ class Reminders {
   static Future<void> apply(ReminderSettings s, {required bool tickedToday, String? workoutTitle}) async {
     if (!_ready) return;
     try {
-      await _plugin.cancelAll();
+      await _plugin.cancelAllPendingNotifications();
       const details = NotificationDetails(
         android: AndroidNotificationDetails('reminders', 'Reminders', channelDescription: 'Workout, streak and water reminders'),
         iOS: DarwinNotificationDetails(),
@@ -213,6 +213,43 @@ class Reminders {
       }
     } catch (e) {
       debugPrint('Could not schedule reminders: $e');
+    }
+  }
+
+  static const _social = AndroidNotificationDetails(
+    'social',
+    'Cheers and followers',
+    channelDescription: 'When athletes cheer your posts or follow you',
+    importance: Importance.high,
+    priority: Priority.high,
+  );
+
+  /// Creates the Android channel that server pushes use, so they arrive with sound.
+  static Future<void> createSocialChannel() async {
+    if (!_ready) return;
+    await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'social',
+        'Cheers and followers',
+        description: 'When athletes cheer your posts or follow you',
+        importance: Importance.high,
+      ),
+    );
+  }
+
+  /// Shows a notification now (used for pushes that arrive while the app is open).
+  static Future<void> showNow({required int id, required String title, required String body, String? route}) async {
+    if (!_ready) return;
+    try {
+      await _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        payload: route,
+        notificationDetails: const NotificationDetails(android: _social, iOS: DarwinNotificationDetails()),
+      );
+    } catch (e) {
+      debugPrint('Could not show notification: $e');
     }
   }
 

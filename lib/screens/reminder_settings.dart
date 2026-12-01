@@ -5,6 +5,7 @@ import '../app/theme.dart';
 import '../data/app_state.dart';
 import '../data/repo.dart';
 import '../logic/dates.dart';
+import '../logic/push.dart';
 import '../logic/reminders.dart';
 import '../logic/workout_plan.dart';
 import '../ui/kit.dart';
@@ -53,6 +54,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
       s.allowed = ok;
       s.asked = true;
     });
+    if (ok) Push.register(ask: true);
     if (!ok && mounted) showSnack(context, 'Notifications are off for MuscleX. Turn them on in your phone’s Settings › Notifications.');
   }
 

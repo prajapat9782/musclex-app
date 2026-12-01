@@ -7,6 +7,7 @@ import 'app/env.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'data/app_state.dart';
+import 'logic/push.dart';
 import 'logic/reminders.dart';
 
 Future<void> main() async {
@@ -15,6 +16,7 @@ Future<void> main() async {
   final settings = AppSettings();
   await settings.load();
   await Reminders.init();
+  await Push.init();
   runApp(MuscleXApp(settings: settings, state: AppState()));
 }
 

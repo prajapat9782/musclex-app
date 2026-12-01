@@ -33,7 +33,7 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | **Share images**: workout summary card (time, volume, sets, PRs, rank-ups, streak) and strength rank card, shared to any app | ✅ new |
 | **Health sync** (Profile → Apple Health / Health Connect): steps tick the 10,000-steps habit, weigh-ins from the last 30 days are imported, finished workouts are saved as strength training | ✅ new · needs a phone build to test |
 | **Muscle map** (Progress): front and back body coloured by sets in the last 7 days, or by strength tier; tap a muscle for its sets, best lift and matching exercises | ✅ new |
-| Server push (FCM/APNs) for cheers while the app is closed | ⏭ needs a Firebase project |
+| **Push notifications** (Firebase Cloud Messaging): cheers and new followers reach the phone even when the app is closed; shown with flutter_local_notifications while it's open; tapping opens the right screen | ✅ new · turns on when the Firebase files are added |
 | News | ⏸ on hold |
 
 ## Run it
@@ -70,8 +70,9 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 7. `0007_exercise_library.sql` — 104 more exercises, 52 of them with strength standards
 8. `0008_challenges.sql` — weekly challenges, entries, standings
 9. `0009_invites.sql` — invite codes and rewards
+10. `0010_push.sql` — device tokens and the trigger that calls the `push` Edge Function
 
-All nine are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All ten are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 
@@ -81,6 +82,17 @@ All nine are already applied to `musculX`. For a new project, run them in the SQ
 - Notifications are created only by database triggers; users can read, mark read and delete their own, never create or edit them.
 - Scores, XP, quests and medals are worked out only by the database (triggers and functions), so the app can't fake them. Leaderboards show name, country and score, never body weight.
 - Turning off "Public progress" in Profile hides you from the feed, search and leaderboards immediately.
+
+## Push notifications (Firebase)
+
+App id: **app.trance.musclex** (Android and iOS). Everything is wired; it switches on when these are added:
+
+1. **Firebase console** → add an Android app and an iOS app, both with id `app.trance.musclex`.
+2. **Android**: put `google-services.json` in `android/app/`.
+3. **iOS**: drag `GoogleService-Info.plist` into Xcode under `Runner` (tick "Copy items" and the Runner target). In Xcode → Signing & Capabilities, check Push Notifications is listed, and upload your APNs key in Firebase → Project settings → Cloud Messaging.
+4. **Server**: Firebase → Project settings → Service accounts → Generate new private key. In Supabase → Edge Functions → Secrets, add `FIREBASE_SERVICE_ACCOUNT` with the whole JSON as the value.
+
+How it works: a cheer or follow creates an inbox notification → a database trigger calls the `push` Edge Function (`supabase/functions/push`, signed with a secret kept in Vault) → it sends to that athlete's phones through FCM and forgets uninstalled devices. Signing out removes the phone.
 
 ## Project layout
 

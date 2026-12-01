@@ -1,4 +1,4 @@
-package com.musclex.musclex
+package app.trance.musclex
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

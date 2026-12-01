@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.musclex.musclex"
+    namespace = "app.trance.musclex"
     // flutter_local_notifications needs at least 37.
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.musclex.musclex"
+        applicationId = "app.trance.musclex"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Health Connect (health package) needs at least 26.
@@ -51,6 +51,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Firebase push turns on when android/app/google-services.json exists, so the app
+// still builds before it's added.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 dependencies {

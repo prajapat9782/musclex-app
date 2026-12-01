@@ -405,6 +405,12 @@ class Repo {
     ];
   }
 
+  // ---- push -------------------------------------------------------------------
+
+  static Future<void> registerDevice(String token, String platform) => _db.rpc('register_device', params: {'p_token': token, 'p_platform': platform});
+
+  static Future<void> unregisterDevice(String token) => _db.rpc('unregister_device', params: {'p_token': token});
+
   // ---- invites ------------------------------------------------------------------
 
   static Future<({String code, int joined, String? invitedBy, bool canRedeem})> myInvite() async {

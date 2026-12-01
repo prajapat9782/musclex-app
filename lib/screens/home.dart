@@ -10,6 +10,7 @@ import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/health_sync.dart';
 import '../logic/nutrition.dart';
+import '../logic/push.dart';
 import '../logic/reminders.dart';
 import '../logic/tz.dart';
 import '../logic/workout_draft.dart';
@@ -50,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> load() async {
+    Push.register();
     loadGame();
     syncHealth();
     try {
@@ -150,6 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ..asked = true
       ..allowed = await Reminders.requestPermission();
     await s.save();
+    if (s.allowed) Push.register(ask: true);
     if (!mounted) return;
     setState(() => reminders = s);
     reschedule();

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../logic/push.dart';
 import '../logic/reminders.dart';
 import 'models.dart';
 import 'repo.dart';
@@ -75,6 +76,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut() async {
     await Reminders.cancelAll();
+    await Push.unregister();
     await Supabase.instance.client.auth.signOut();
   }
 
