@@ -42,7 +42,7 @@ All screens are 390 × 844 (iPhone 14/15 size); the tab bar is 390 × 84.
 
 ## Design tokens
 
-Used in both the design and the app (`src/theme/theme.tsx`).
+Used in both the design and the app (`lib/app/theme.dart`).
 
 | Token | Dark | Light |
 |---|---|---|

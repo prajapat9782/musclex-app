@@ -1,85 +1,87 @@
 # MuscleX
 
-A fitness app for athletes: daily habits and streaks, a calorie and macro plan built from your profile, full food logging (search, barcode scan, saved meals, quick add, past days) and a water tracker.
+A fitness app for athletes: live workout logging with personal records, daily habits and streaks, a community with public journeys, a calorie and macro plan built from your profile, full food logging (search, barcode scan, saved meals, quick add, past days) and a water tracker.
 
-Built with **Expo (React Native, TypeScript)** and **Supabase**.
+Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres database, Row Level Security).
 
 ## What's in this build
 
 | Area | Status |
 |---|---|
-| Welcome, sign up / log in (email + password), password reset | ✅ |
+| Welcome, email sign-up / log-in, password reset | ✅ |
 | 6-step profile setup with real calorie maths (Mifflin-St Jeor), metric/imperial | ✅ |
-| Home: streak, weekly check-ins, habits, today's calories | ✅ |
-| Meal plan: goal switcher, target, macros, suggested meals, water | ✅ |
-| Food diary: any past day, week view, copy previous day | ✅ |
-| Log food: starter foods + USDA + Open Food Facts search, recent, My meals, quick add | ✅ |
-| Meal details: edit portions, remove, save as my meal, repeat yesterday | ✅ |
-| Barcode scanner (camera) with Open Food Facts lookup | ✅ |
-| Water tracker | ✅ |
-| Profile: theme (dark/light/system), accent colour, units, privacy, news topics, delete account | ✅ |
-| Progress (7-day calories & water) | 🟡 first version |
-| Live workout, exercise library, PRs, community, notifications | ⏭ next build |
+| Home: streak, weekly check-ins, habits, today's workout, calories | ✅ |
+| **Live workout**: plan from your split, previous numbers, set logging, rest timer, add/remove exercises, saved on the phone if the app closes | ✅ new |
+| **Exercise library**: 24 exercises with muscles, how-to steps and your best | ✅ new |
+| **Workout complete**: duration, volume, sets, new personal records, share to community | ✅ new |
+| **Community**: feed (Everyone / Following), cheers, follow, top streaks, search, post an update | ✅ new |
+| **Athlete profile**: followers, workouts, streak, 12-week activity, records | ✅ new |
+| Progress: workouts this week, 7-day calories, records, recent workouts | ✅ |
+| Meal plan, food diary, log food (USDA + Open Food Facts), meal details, barcode scanner | ✅ |
+| Water tracker, profile settings (theme, accent, units, privacy), account deletion | ✅ |
+| Notifications | ⏭ next |
 | News | ⏸ on hold |
 
 ## Run it
 
-You need Node 20+ and the **Expo Go** app on your phone.
+Install [Flutter](https://docs.flutter.dev/get-started/install) (3.50 or newer), then:
 
 ```bash
-npm install
-npx expo start
+flutter pub get
+flutter run
 ```
 
-Scan the QR code with your phone camera (iOS) or the Expo Go app (Android).
+Pick your phone, an emulator, or Chrome. The app already points at the `musculX` Supabase project (see `lib/app/env.dart`); the publishable key is safe to ship because Row Level Security protects every table.
 
-> Without a `.env` the app runs in **demo mode**: no sign-in, everything is saved on the device. Good for trying it out.
+To use a different Supabase project:
 
-## Connect Supabase (real accounts)
+```bash
+flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. In the dashboard open **SQL Editor**, paste the contents of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it. This creates the tables with Row Level Security, so each user can only read and write their own data.
-3. **Authentication → Providers → Email**: keep it enabled. Turn **Confirm email** off while testing if you want instant sign-up.
-4. Copy `.env.example` to `.env` and fill in **Project Settings → API**:
-   ```
-   EXPO_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-   EXPO_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-   ```
-5. Optional: get a free USDA key at <https://fdc.nal.usda.gov/api-key-signup> and set `EXPO_PUBLIC_USDA_API_KEY` for generic foods in search.
-6. Restart `npx expo start`.
+Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/api-key-signup) adds generic foods to search.
 
-The anon key is safe to ship in the app; Row Level Security is what protects the data. Never put the `service_role` key in the app.
+## Database
+
+`supabase/migrations/` holds the full schema, in order:
+
+1. `0001_init.sql` — profiles, food entries, saved meals, water, habits, weight
+2. `0002_workouts_community.sql` — exercises, workouts, sets, follows, posts, cheers, and the community functions
+3. `0003_grants_and_policy_tuning.sql` — table permissions and faster access rules
+
+All three are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+
+### Privacy model
+
+- Every table has Row Level Security: you can only read and write your own rows.
+- Other athletes are only reachable through four functions — `community_feed`, `top_streaks`, `search_athletes`, `athlete_profile` — which return name, goal, streak, posts and top lifts for **public** profiles only. Weight, age, food and water are never shared.
+- Turning off "Public progress" in Profile hides you from the feed, search and leaderboards immediately.
 
 ## Project layout
 
 ```
-src/app/            screens (Expo Router — every file is a route)
-  (tabs)/           Home, Progress, Community, Meals, News
-  food/             diary, log, meal details, barcode scan
-  onboarding.tsx    6-step setup
-src/components/     UI building blocks and icons
-src/data/           types, data access (Supabase or on-device), profile state
-src/lib/            calorie maths, food search (USDA, Open Food Facts), dates, Supabase client
-src/theme/          colours, fonts, dark/light, accent, units
-supabase/           database schema
+lib/
+  main.dart            app start, Supabase, theme
+  app/                 env, theme (dark/light, accent, units), router
+  data/                models, Supabase access (repo.dart), signed-in state
+  logic/               calorie maths, dates & streaks, food search, workout plans, workout draft
+  ui/kit.dart          shared widgets
+  screens/             one file per screen
+test/                  unit tests for the calculations
+supabase/migrations/   database schema
+design/                UI design source (screens from the design canvas)
 ```
-
-## Going live
-
-1. **Accounts**: Apple Developer ($99/year), Google Play Console ($25 once), an [Expo](https://expo.dev) account.
-2. **Build**: `npx eas-cli@latest build --profile production --platform all`. Test first with `--profile preview` on TestFlight / Play internal testing.
-3. **Store requirements** for health & fitness apps:
-   - Privacy policy URL (what you collect: email, body stats, food logs).
-   - In-app account deletion — done (Profile → Delete account, backed by `delete_my_account()`).
-   - Health disclaimer — shown in setup and Profile.
-   - Camera permission text — set in `app.json`.
-4. **Submit**: `npx eas-cli@latest submit --platform all`.
-5. **Updates**: `npx eas-cli@latest update` ships JavaScript fixes without a store review.
-
-Before launch, also consider moving the USDA call behind a Supabase Edge Function so the key isn't in the app, and adding error monitoring (e.g. Sentry).
 
 ## Checks
 
 ```bash
-npm run typecheck
+flutter analyze
+flutter test
 ```
+
+## Going live
+
+1. **Accounts**: Apple Developer ($99/year), Google Play Console ($25 once).
+2. **Supabase auth**: in Authentication → URL Configuration, set the Site URL to your website or app link, and customise the confirmation email.
+3. **Build**: `flutter build appbundle` (Play Store) and `flutter build ipa` (App Store; needs a Mac with Xcode). Test first with Play internal testing and TestFlight.
+4. **Store requirements** for health & fitness apps: privacy policy URL, in-app account deletion (done — Profile → Delete account), health disclaimer (shown in setup and Profile), camera permission text (set in `ios/Runner/Info.plist` and the Android manifest).

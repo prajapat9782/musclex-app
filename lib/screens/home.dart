@@ -1,0 +1,293 @@
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../app/theme.dart';
+import '../data/app_state.dart';
+import '../data/models.dart';
+import '../data/repo.dart';
+import '../logic/dates.dart';
+import '../logic/nutrition.dart';
+import '../logic/workout_draft.dart';
+import '../logic/workout_plan.dart';
+import '../ui/kit.dart';
+
+const _manualHabits = [
+  ('workout', 'Complete workout', 'Ticks itself when you finish a workout'),
+  ('sleep', 'Sleep 8 hours', 'Tick it when you wake up rested'),
+  ('steps', '10,000 steps', 'Walk, run or hike'),
+];
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final today = todayKey();
+  Map<String, Set<String>> habits = {};
+  Totals eaten = const Totals(0, 0, 0, 0);
+  int water = 0, completed = 0;
+  WorkoutDraft? draft;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final r = await Future.wait([
+        Repo.habits(addDays(today, -180), today),
+        Repo.listEntries(today),
+        Repo.water(today),
+        Repo.completedWorkouts(),
+        WorkoutDraft.load(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        habits = r[0] as Map<String, Set<String>>;
+        eaten = Totals.of(r[1] as List<FoodEntry>);
+        water = (r[2] as Map<String, int>)[today] ?? 0;
+        completed = r[3] as int;
+        draft = r[4] as WorkoutDraft?;
+        error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = errorText(e));
+    }
+  }
+
+  Future<void> toggle(String id) async {
+    final done = !(habits[today]?.contains(id) ?? false);
+    setState(() => done ? habits.putIfAbsent(today, () => {}).add(id) : habits[today]?.remove(id));
+    try {
+      await Repo.setHabit(today, id, done);
+    } catch (e) {
+      if (mounted) showSnack(context, errorText(e));
+      load();
+    }
+  }
+
+  Future<void> openWorkout() async {
+    await context.push('/workout');
+    load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.watch<AppState>().profile;
+    if (p == null) return const SizedBox.shrink();
+    final c = context.mx;
+    final units = context.watch<AppSettings>().units;
+    final t = targetsFor(p);
+    final waterGoal = waterGoalMl(p.weightKg);
+    final active = {
+      for (final e in habits.entries)
+        if (e.value.isNotEmpty) e.key,
+    };
+    final streak = currentStreak(active, today);
+    final best = bestStreak(active);
+    final todays = habits[today] ?? {};
+    final name = p.name.isEmpty ? 'Athlete' : p.name;
+    final monday = mondayOf(today);
+    final session = nextSession(p.daysPerWeek, completed);
+    final scheme = defaultScheme(p.level);
+    final on = streak > 0;
+    final ink = on ? c.onAccent : c.text;
+
+    return MxPage(
+      onRefresh: load,
+      children: [
+        RowX([
+          Expanded(
+            child: Col([Txt(DateFormat('EEEE, d MMM').format(DateTime.now()), v: TV.small, muted: true), Txt('Hey, $name', v: TV.title)], gap: 4),
+          ),
+          Semantics(
+            button: true,
+            label: 'Profile and settings',
+            child: InkWell(
+              onTap: () => context.push('/profile'),
+              customBorder: const CircleBorder(),
+              child: Avatar(name, seed: 'me'),
+            ),
+          ),
+        ]),
+        ErrorNote(error),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: on ? c.accent : c.accentSoft,
+            borderRadius: BorderRadius.circular(24),
+            border: on ? null : Border.all(color: c.accentInk, width: 2),
+          ),
+          child: Col([
+            RowX([
+              Expanded(
+                child: Col([
+                  Txt(on ? 'Current streak' : 'Start your streak', v: TV.label, color: ink),
+                  Txt(on ? '$streak day${streak == 1 ? '' : 's'}' : 'Day 1 starts today', v: TV.display, size: on ? 52 : 28, color: ink),
+                  Txt(on ? 'Best: $best days · Tick a habit today to keep it' : 'Tick at least one habit a day to build it.', v: TV.small, color: ink),
+                ], gap: 2),
+              ),
+              Icon(Icons.local_fire_department_rounded, size: 38, color: on ? c.onAccent : c.accentInk),
+            ], cross: CrossAxisAlignment.start),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Builder(
+                    builder: (context) {
+                      final d = addDays(monday, i);
+                      final done = active.contains(d);
+                      return Col(
+                        [
+                          Txt(weekdayLetter(d), v: TV.small, size: 11, color: ink),
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: done ? (on ? const Color(0xFF0E0F0C) : c.accentInk) : null,
+                              border: done ? null : Border.all(color: d == today ? ink : ink.withValues(alpha: 0.3), width: 2),
+                            ),
+                            child: done ? Icon(Icons.check_rounded, size: 18, color: on ? c.accent : c.bg) : null,
+                          ),
+                        ],
+                        gap: 6,
+                        cross: CrossAxisAlignment.center,
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ], gap: 16),
+        ),
+        Box(
+          child: Col([
+            RowX([
+              Expanded(child: Txt(draft != null ? 'Workout in progress' : 'Today’s workout', v: TV.label, muted: true)),
+              Txt('${p.daysPerWeek} days/week', v: TV.small, muted: true),
+            ]),
+            Txt(draft?.title ?? session.title, v: TV.h2, size: 22),
+            Txt(
+              draft != null
+                  ? '${draft!.doneSets} of ${draft!.totalSets} sets done · started ${DateFormat.Hm().format(draft!.startedAt)}'
+                  : '${session.focus} · ${session.exerciseIds.length} exercises · ${scheme.$1}×${scheme.$2}',
+              v: TV.small,
+              muted: true,
+            ),
+            Btn(draft != null ? 'Resume workout' : 'Start workout', kind: BtnKind.strong, icon: Icons.play_arrow_rounded, height: 50, onTap: openWorkout),
+          ]),
+        ),
+        Box(
+          onTap: () => context.go('/meals'),
+          child: Col([
+            RowX([Expanded(child: Txt('Fuel · ${goalOf(p.goal).short}', v: TV.label, muted: true)), Icon(Icons.chevron_right_rounded, color: c.muted)]),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: fmtNum(eaten.kcal), style: Txt.style(context, TV.title)),
+                  TextSpan(
+                    text: '  / ${fmtNum(t.kcal)} kcal',
+                    style: Txt.style(context, TV.body, color: c.muted),
+                  ),
+                ],
+              ),
+            ),
+            Bar(value: eaten.kcal / t.kcal, color: eaten.kcal > t.kcal * 1.1 ? c.flame : c.accentInk),
+            Txt(
+              '${eaten.kcal <= t.kcal ? '${fmtNum(t.kcal - eaten.kcal)} kcal left' : '${fmtNum(eaten.kcal - t.kcal)} kcal over'} · Protein ${eaten.protein.round()} / ${t.protein} g',
+              v: TV.small,
+              muted: true,
+            ),
+          ]),
+        ),
+        RowX([const Expanded(child: Txt('Daily habits', v: TV.h2)), Txt('${todays.length} ticked today', v: TV.small, muted: true)]),
+        for (final h in _manualHabits) _HabitRow(title: h.$2, detail: h.$3, done: todays.contains(h.$1), streak: _habitStreak(h.$1), onTap: () => toggle(h.$1)),
+        _HabitRow(
+          title: 'Drink ${fmtVolume(waterGoal, units)} water',
+          detail: '${fmtVolume(water, units)} logged · tap to add',
+          done: water >= waterGoal,
+          auto: true,
+          onTap: () async {
+            await context.push('/water');
+            load();
+          },
+        ),
+        _HabitRow(
+          title: 'Hit ${t.protein} g protein',
+          detail: '${eaten.protein.round()} g from food logged today',
+          done: eaten.protein >= t.protein,
+          auto: true,
+          onTap: () => context.go('/meals'),
+        ),
+      ],
+    );
+  }
+
+  int _habitStreak(String id) {
+    var d = (habits[today]?.contains(id) ?? false) ? today : addDays(today, -1);
+    var n = 0;
+    while (habits[d]?.contains(id) ?? false) {
+      n++;
+      d = addDays(d, -1);
+    }
+    return n;
+  }
+}
+
+class _HabitRow extends StatelessWidget {
+  const _HabitRow({required this.title, required this.detail, required this.done, required this.onTap, this.streak = 0, this.auto = false});
+  final String title, detail;
+  final bool done, auto;
+  final int streak;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mx;
+    return Semantics(
+      checked: auto ? null : done,
+      button: true,
+      child: Material(
+        color: done ? c.accentSoft : c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: done ? c.accentInk : c.line),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: RowX([
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: done ? c.accentInk : null,
+                  borderRadius: BorderRadius.circular(9),
+                  border: done ? null : Border.all(color: c.muted, width: 2),
+                ),
+                child: done ? Icon(Icons.check_rounded, size: 18, color: c.bg) : null,
+              ),
+              Expanded(
+                child: Col([Txt(title, v: TV.bodyStrong), Txt(detail, v: TV.small, muted: true)], gap: 2),
+              ),
+              if (auto)
+                Icon(Icons.chevron_right_rounded, color: c.muted)
+              else if (streak > 0)
+                RowX([Icon(Icons.local_fire_department_rounded, size: 16, color: c.flame), Txt('$streak', v: TV.small, color: c.flame)], gap: 4),
+            ], gap: 14),
+          ),
+        ),
+      ),
+    );
+  }
+}
