@@ -16,6 +16,8 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | **Workout complete**: duration, volume, sets, new personal records, share to community | ✅ new |
 | **Community**: feed (Everyone / Following), cheers, follow, top streaks, search, post an update | ✅ new |
 | **Athlete profile**: followers, workouts, streak, 12-week activity, records | ✅ new |
+| **Weight tracking**: log weigh-ins (any day), chart with 1M–All ranges and goal line, goal progress, weekly trend, history; newest weigh-in updates your calorie plan | ✅ new |
+| **Progress photos**: take or choose photos, stored privately in Supabase Storage, full-screen view, first-vs-latest compare, delete | ✅ new |
 | Progress: workouts this week, 7-day calories, records, recent workouts | ✅ |
 | Meal plan, food diary, log food (USDA + Open Food Facts), meal details, barcode scanner | ✅ |
 | Water tracker, profile settings (theme, accent, units, privacy), account deletion | ✅ |
@@ -51,13 +53,15 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 2. `0002_workouts_community.sql` — exercises, workouts, sets, follows, posts, cheers, and the community functions
 3. `0003_grants_and_policy_tuning.sql` — table permissions and faster access rules
 4. `0004_notifications.sql` — notification inbox filled by triggers on cheers and follows
+5. `0005_progress_photos.sql` — private `progress-photos` storage bucket (one folder per user) and the photo list
 
-All four are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All five are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 
 - Every table has Row Level Security: you can only read and write your own rows.
 - Other athletes are only reachable through four functions — `community_feed`, `top_streaks`, `search_athletes`, `athlete_profile` — which return name, goal, streak, posts and top lifts for **public** profiles only. Weight, age, food and water are never shared.
+- Progress photos live in a private bucket; each user can only upload to, read and delete files in their own folder. Links expire after an hour. Deleting the account removes the files first.
 - Notifications are created only by database triggers; users can read, mark read and delete their own, never create or edit them.
 - Turning off "Public progress" in Profile hides you from the feed, search and leaderboards immediately.
 
@@ -88,4 +92,4 @@ flutter test
 1. **Accounts**: Apple Developer ($99/year), Google Play Console ($25 once).
 2. **Supabase auth**: in Authentication → URL Configuration, set the Site URL to your website or app link, and customise the confirmation email.
 3. **Build**: `flutter build appbundle` (Play Store) and `flutter build ipa` (App Store; needs a Mac with Xcode). Test first with Play internal testing and TestFlight.
-4. **Store requirements** for health & fitness apps: privacy policy URL, in-app account deletion (done — Profile → Delete account), health disclaimer (shown in setup and Profile), camera permission text (set in `ios/Runner/Info.plist` and the Android manifest).
+4. **Store requirements** for health & fitness apps: privacy policy URL, in-app account deletion (done — Profile → Delete account), health disclaimer (shown in setup and Profile), camera and photo library permission text (set in `ios/Runner/Info.plist` and the Android manifest).

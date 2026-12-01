@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../logic/dates.dart';
@@ -240,9 +242,64 @@ class Repo {
 
   static Future<void> deleteNotification(String id) => _db.from('notifications').delete().eq('id', id);
 
+  // ---- weight & progress photos ------------------------------------------------
+
+  /// All weigh-ins, oldest first.
+  static Future<List<(String date, double kg)>> weights() async {
+    final rows = await _db.from('weight_logs').select('logged_on,weight_kg').order('logged_on');
+    return [for (final r in rows) (r['logged_on'] as String, (r['weight_kg'] as num).toDouble())];
+  }
+
+  static Future<void> logWeight(String date, double kg) =>
+      _db.from('weight_logs').upsert({'user_id': _uid, 'logged_on': date, 'weight_kg': double.parse(kg.toStringAsFixed(1))});
+
+  static Future<void> deleteWeight(String date) => _db.from('weight_logs').delete().eq('logged_on', date);
+
+  static const _photos = 'progress-photos';
+
+  /// Progress photos, newest first, each with a signed link valid for an hour.
+  static Future<List<({String id, String date, String path, String url})>> photos() async {
+    final rows = await _db.from('progress_photos').select('id,taken_on,path').order('taken_on', ascending: false).order('created_at', ascending: false);
+    if (rows.isEmpty) return [];
+    final signed = await _db.storage.from(_photos).createSignedUrlsResult([for (final r in rows) r['path'] as String], 3600);
+    // A record whose file is missing is skipped rather than shown broken.
+    final urls = {
+      for (final s in signed)
+        if (s is SignedUrlSuccess) s.path: s.signedUrl,
+    };
+    return [
+      for (final r in rows)
+        if (urls[r['path']] != null) (id: r['id'] as String, date: r['taken_on'] as String, path: r['path'] as String, url: urls[r['path']]!),
+    ];
+  }
+
+  static Future<void> addPhoto(Uint8List bytes, String date, {String contentType = 'image/jpeg'}) async {
+    final ext = contentType == 'image/png'
+        ? 'png'
+        : contentType == 'image/webp'
+        ? 'webp'
+        : 'jpg';
+    final path = '$_uid/$date-${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _db.storage.from(_photos).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: contentType));
+    try {
+      await _db.from('progress_photos').insert({'taken_on': date, 'path': path});
+    } catch (_) {
+      await _db.storage.from(_photos).remove([path]);
+      rethrow;
+    }
+  }
+
+  static Future<void> deletePhoto(String id, String path) async {
+    await _db.storage.from(_photos).remove([path]);
+    await _db.from('progress_photos').delete().eq('id', id);
+  }
+
   // ---- account ----------------------------------------------------------------
 
   static Future<void> deleteAccount() async {
+    // Storage files are not removed by the database cascade, so delete them first.
+    final files = await _db.storage.from(_photos).list(path: _uid, searchOptions: const SearchOptions(limit: 1000));
+    if (files.isNotEmpty) await _db.storage.from(_photos).remove([for (final f in files) '$_uid/${f.name}']);
     await _db.rpc('delete_my_account');
     await Reminders.cancelAll();
     await _db.auth.signOut();

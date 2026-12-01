@@ -12,6 +12,7 @@ import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
 import '../ui/kit.dart';
+import 'progress_sections.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -29,6 +30,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Map<String, double> records = {};
   List<Exercise> exercises = [];
   String? error;
+  final weightKey = GlobalKey<WeightSectionState>();
+  final photosKey = GlobalKey<PhotosSectionState>();
+
+  Future<void> refresh() async {
+    await Future.wait([load(), weightKey.currentState?.load() ?? Future.value(), photosKey.currentState?.load() ?? Future.value()]);
+  }
 
   @override
   void initState() {
@@ -87,7 +94,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
 
     return MxPage(
-      onRefresh: load,
+      onRefresh: refresh,
       children: [
         const Txt('Your journey', v: TV.title),
         ErrorNote(error),
@@ -96,6 +103,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
           stat('On target', '$onTarget/7', 'days of food'),
           stat('Water goal', '$waterHit/7', 'days hit'),
         ], gap: 10),
+        WeightSection(key: weightKey),
+        PhotosSection(key: photosKey),
         Box(
           onTap: () => context.push('/food/diary?date=$today'),
           child: Col([
