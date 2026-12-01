@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../logic/dates.dart';
+import '../screens/achievements.dart';
 import '../screens/athlete.dart';
 import '../screens/community.dart';
 import '../screens/exercises.dart';
@@ -61,7 +62,12 @@ GoRouter buildRouter(AppState state) {
             routes: [GoRoute(path: '/progress', builder: (_, _) => const ProgressScreen())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/community', builder: (_, _) => const CommunityScreen())],
+            routes: [
+              GoRoute(
+                path: '/community',
+                builder: (_, st) => CommunityScreen(tab: st.uri.queryParameters['tab']),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/meals', builder: (_, _) => const MealsScreen())],
@@ -103,6 +109,7 @@ GoRouter buildRouter(AppState state) {
       GoRoute(path: '/water', builder: (_, _) => const WaterScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: '/achievements', builder: (_, _) => const AchievementsScreen()),
       GoRoute(path: '/reminders', builder: (_, _) => const ReminderSettingsScreen()),
     ],
   );

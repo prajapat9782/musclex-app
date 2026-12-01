@@ -6,6 +6,8 @@ import '../app/theme.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../logic/nutrition.dart';
+import '../logic/ranks.dart';
+import '../ui/game.dart';
 import '../ui/kit.dart';
 
 const _groups = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
@@ -30,6 +32,7 @@ class ExercisesScreen extends StatefulWidget {
 class _ExercisesScreenState extends State<ExercisesScreen> {
   List<Exercise> all = [];
   Map<String, double> best = {};
+  Map<String, int> scores = {};
   String group = 'All', q = '';
   String? open, error;
 
@@ -48,6 +51,11 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         .catchError((Object e) {
           if (mounted) setState(() => error = errorText(e));
         });
+    Repo.liftScores()
+        .then((l) {
+          if (mounted) setState(() => scores = {for (final x in l) x.exerciseId: x.score});
+        })
+        .catchError((Object _) {});
   }
 
   @override
@@ -112,6 +120,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                       Expanded(
                         child: Col([Txt(e.name, v: TV.bodyStrong), Txt('${e.group} · ${e.equipment} · ${e.level}', v: TV.small, muted: true)], gap: 2),
                       ),
+                      if (scores[e.id] != null) TierChip(scores[e.id]!, showScore: false),
                       Icon(open == e.id ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: c.muted),
                     ]),
                   ),
@@ -141,6 +150,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                           Txt(best[e.id] == null ? 'Not logged yet' : fmtWeight(best[e.id]!, units), v: TV.bodyStrong),
                         ]),
                       ),
+                      if (e.ranked)
+                        Txt(
+                          scores[e.id] == null
+                              ? 'Ranked lift: log a weighted set to get a strength rank.'
+                              : '${tierFor(scores[e.id]!).name} · ${scores[e.id]} / 1000${nextTier(scores[e.id]!) == null ? '' : ' · ${nextTier(scores[e.id]!)!.min - scores[e.id]!} to ${nextTier(scores[e.id]!)!.name}'}',
+                          v: TV.small,
+                          muted: true,
+                        ),
                       if (widget.picking) Btn('Add to workout', height: 48, onTap: () => context.pop(e)),
                     ], gap: 10),
                   ),

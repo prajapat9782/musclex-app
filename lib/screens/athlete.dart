@@ -5,6 +5,8 @@ import '../app/theme.dart';
 import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
+import '../logic/ranks.dart';
+import '../ui/game.dart';
 import '../ui/kit.dart';
 
 class AthleteScreen extends StatefulWidget {
@@ -86,6 +88,9 @@ class _AthleteScreenState extends State<AthleteScreen> {
     final records = ((x['records'] as List?) ?? []).cast<Map>();
     final today = todayKey();
     final start = mondayOf(addDays(today, -77));
+    final xp = (x['xp'] as num?)?.toInt() ?? 0;
+    final overall = (x['overall'] as num?)?.toInt();
+    final country = x['country'] as String?;
 
     Widget count(String n, String label) =>
         Col([Txt(n, v: TV.number, size: 18, align: TextAlign.center), Txt(label, v: TV.small, muted: true, align: TextAlign.center)], gap: 0);
@@ -94,13 +99,35 @@ class _AthleteScreenState extends State<AthleteScreen> {
       children: [
         const Header('', back: true),
         Center(child: Avatar(name, size: 88, seed: widget.userId)),
-        Txt(name, v: TV.title, size: 26, align: TextAlign.center),
+        Txt('$name${country == null ? '' : '  ${flag(country)}'}', v: TV.title, size: 26, align: TextAlign.center),
         Txt('${goalOf(x['goal'] as String).short} · ${x['level']} · ${x['days_per_week']} days/week', muted: true, align: TextAlign.center),
         RowX([
           Expanded(child: count(fmtNum(followers), 'followers')),
           Expanded(child: count(fmtNum((x['following'] as num).toInt()), 'following')),
           Expanded(child: count(fmtNum((x['workouts'] as num).toInt()), 'workouts')),
         ]),
+        RowX([
+          Expanded(
+            child: Box(
+              padding: const EdgeInsets.all(14),
+              child: Col([
+                const Txt('Level', v: TV.small, muted: true),
+                Txt('${levelFor(xp).level}', v: TV.number, size: 22),
+                Txt('${fmtInt(xp)} XP', v: TV.small, muted: true),
+              ], gap: 2),
+            ),
+          ),
+          Expanded(
+            child: Box(
+              padding: const EdgeInsets.all(14),
+              child: Col([
+                const Txt('Strength', v: TV.small, muted: true),
+                Txt(overall == null ? 'Unranked' : tierFor(overall).name, v: TV.number, size: 22, color: overall == null ? null : tierFor(overall).color),
+                Txt(overall == null ? 'No ranked lifts yet' : '$overall / 1000', v: TV.small, muted: true),
+              ], gap: 2),
+            ),
+          ),
+        ], gap: 10),
         if (!isMe) Btn(following ? 'Following' : 'Follow', kind: following ? BtnKind.secondary : BtnKind.primary, onTap: toggleFollow),
         Container(
           padding: const EdgeInsets.all(16),
@@ -155,7 +182,7 @@ class _AthleteScreenState extends State<AthleteScreen> {
           ),
         ),
         if (records.isNotEmpty) ...[
-          const Txt('Personal records', v: TV.h2, size: 18),
+          const Txt('Best lifts', v: TV.h2, size: 18),
           for (final r in records)
             Box(
               padding: const EdgeInsets.all(14),
@@ -167,8 +194,13 @@ class _AthleteScreenState extends State<AthleteScreen> {
                   decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(12)),
                   child: Icon(Icons.star_outline_rounded, color: c.accentInk),
                 ),
-                Expanded(child: Txt('${r['exercise']}', v: TV.bodyStrong)),
-                Txt(fmtWeight((r['weight_kg'] as num).toDouble(), units), v: TV.number, size: 18),
+                Expanded(
+                  child: Col([
+                    Txt('${r['exercise']}', v: TV.bodyStrong),
+                    Txt('${fmtWeight((r['weight_kg'] as num).toDouble(), units)} × ${r['reps']}', v: TV.small, muted: true),
+                  ], gap: 2),
+                ),
+                if (r['score'] != null) TierChip((r['score'] as num).toInt()),
               ], gap: 14),
             ),
         ],

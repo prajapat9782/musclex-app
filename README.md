@@ -23,6 +23,11 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | Water tracker, profile settings (theme, accent, units, privacy), account deletion | ✅ |
 | **Notifications inbox**: cheers and new followers (created by the database), follow back, swipe to delete, unread badge on Home | ✅ new |
 | **Reminders on the phone**: workout reminder on training days, streak alert only if nothing is ticked, water every 2 h; times and days in Profile → Reminders | ✅ new |
+| **Strength ranks**: every main lift scored 1–1000 from your best set, body weight and sex; 8 tiers (Rookie → Legend), overall rank from your top 5 lifts, shown in Progress, the exercise library and athlete profiles | ✅ new |
+| **Leaderboards** (Community → Leaderboards): strength (overall or per lift), level and streak, among friends, your country or the world | ✅ new |
+| **XP and levels**: XP for sets, workouts, lift bests, habits, meals, water, weigh-ins and posts; level card on Home | ✅ new |
+| **Daily quests**: 3 new quests a day on Home with Claim buttons | ✅ new |
+| **Medals**: 14 medals with progress (Profile → Home level card → Achievements); rank-ups, XP and medals shown after each workout | ✅ new |
 | Server push (FCM/APNs) for cheers while the app is closed | ⏭ needs a Firebase project |
 | News | ⏸ on hold |
 
@@ -54,8 +59,9 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 3. `0003_grants_and_policy_tuning.sql` — table permissions and faster access rules
 4. `0004_notifications.sql` — notification inbox filled by triggers on cheers and follows
 5. `0005_progress_photos.sql` — private `progress-photos` storage bucket (one folder per user) and the photo list
+6. `0006_gamification.sql` — strength standards and scores, XP events, quests, medals, leaderboards and country
 
-All five are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All six are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 
@@ -63,6 +69,7 @@ All five are already applied to `musculX`. For a new project, run them in the SQ
 - Other athletes are only reachable through four functions — `community_feed`, `top_streaks`, `search_athletes`, `athlete_profile` — which return name, goal, streak, posts and top lifts for **public** profiles only. Weight, age, food and water are never shared.
 - Progress photos live in a private bucket; each user can only upload to, read and delete files in their own folder. Links expire after an hour. Deleting the account removes the files first.
 - Notifications are created only by database triggers; users can read, mark read and delete their own, never create or edit them.
+- Scores, XP, quests and medals are worked out only by the database (triggers and functions), so the app can't fake them. Leaderboards show name, country and score, never body weight.
 - Turning off "Public progress" in Profile hides you from the feed, search and leaderboards immediately.
 
 ## Project layout

@@ -8,6 +8,7 @@ import '../app/theme.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../logic/nutrition.dart';
+import '../ui/game.dart';
 import '../ui/kit.dart';
 
 /// Six-step profile setup; also used to edit the profile later.
@@ -80,6 +81,7 @@ class _SetupScreenState extends State<SetupScreen> {
           onDec: () => setState(() => p.age = max(14, p.age - 1)),
           onInc: () => setState(() => p.age = min(90, p.age + 1)),
         ),
+        CountryField(value: p.country, onChanged: (v) => setState(() => p.country = v)),
       ],
       2 => [
         _intro('Your body today', 'Your starting point. Progress is measured from here.'),

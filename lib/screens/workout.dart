@@ -124,6 +124,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     try {
       final ids = draft.exercises.map((e) => e.id).toSet().toList();
       final before = await Repo.bestWeights(ids);
+      final game = await GameSnapshot.take();
       final ended = DateTime.now();
       final id = await Repo.saveWorkout(
         title: draft.title,
@@ -137,6 +138,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         final top = e.sets.where((s) => s.done && s.weight > 0).fold<DraftSet?>(null, (a, s) => a == null || s.weight > a.weight ? s : a);
         if (top != null && top.weight > (before[e.id] ?? 0)) prs.add((e.name, top.weight, top.reps));
       }
+      final gains = await game?.diff();
       await WorkoutDraft.clear();
       if (!mounted) return;
       context.pushReplacement(
@@ -148,6 +150,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           volumeKg: draft.volume,
           sets: done.length,
           records: prs,
+          gains: gains,
         ),
       );
     } catch (e) {

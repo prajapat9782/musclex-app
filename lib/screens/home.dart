@@ -10,8 +10,10 @@ import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
 import '../logic/reminders.dart';
+import '../logic/tz.dart';
 import '../logic/workout_draft.dart';
 import '../logic/workout_plan.dart';
+import '../ui/game.dart';
 import '../ui/kit.dart';
 
 const _manualHabits = [
@@ -35,6 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
   WorkoutDraft? draft;
   ReminderSettings? reminders;
   String? error;
+  ({int xp, int xpToday, int? overall})? stats;
+  List<Quest> quests = [];
+  String? claiming;
 
   @override
   void initState() {
@@ -43,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> load() async {
+    loadGame();
     try {
       final r = await Future.wait([
         Repo.habits(addDays(today, -180), today),
@@ -68,6 +74,33 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) setState(() => error = errorText(e));
     }
+  }
+
+  /// Level and quests load on their own so a slow call never blocks the rest of Home.
+  Future<void> loadGame() async {
+    try {
+      final tz = await localTimezone();
+      final r = await Future.wait([Repo.myStats(), Repo.quests(today, tz)]);
+      if (!mounted) return;
+      setState(() {
+        stats = r[0] as ({int xp, int xpToday, int? overall});
+        quests = r[1] as List<Quest>;
+      });
+    } catch (_) {
+      // Home still works without the game cards.
+    }
+  }
+
+  Future<void> claim(Quest q) async {
+    setState(() => claiming = q.id);
+    try {
+      final xp = await Repo.claimQuest(today, await localTimezone(), q.id);
+      if (mounted) showSnack(context, '+$xp XP · ${q.title}');
+    } catch (e) {
+      if (mounted) showSnack(context, errorText(e));
+    }
+    if (mounted) setState(() => claiming = null);
+    loadGame();
   }
 
   /// Keeps phone reminders in step with today: no streak alert once a habit is ticked.
@@ -104,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await Repo.setHabit(today, id, done);
       reschedule();
+      loadGame();
     } catch (e) {
       if (mounted) showSnack(context, errorText(e));
       load();
@@ -250,6 +284,17 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ], gap: 16),
         ),
+        if (stats != null)
+          LevelCard(
+            xp: stats!.xp,
+            xpToday: stats!.xpToday,
+            overall: stats!.overall,
+            onTap: () async {
+              await context.push('/achievements');
+              loadGame();
+            },
+          ),
+        if (quests.isNotEmpty) QuestsCard(quests: quests, onClaim: claim, claiming: claiming),
         Box(
           child: Col([
             RowX([

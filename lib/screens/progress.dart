@@ -11,6 +11,8 @@ import '../data/models.dart';
 import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
+import '../logic/ranks.dart';
+import '../ui/game.dart';
 import '../ui/kit.dart';
 import 'progress_sections.dart';
 
@@ -27,7 +29,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
   List<FoodEntry> entries = [];
   Map<String, int> water = {};
   List<Map<String, dynamic>> workouts = [];
-  Map<String, double> records = {};
+  List<({String exerciseId, int score, double weightKg, int reps})> scores = [];
+  int? overall;
   List<Exercise> exercises = [];
   String? error;
   final weightKey = GlobalKey<WeightSectionState>();
@@ -49,7 +52,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
         Repo.listEntries(from, today),
         Repo.water(from, today),
         Repo.recentWorkouts(limit: 20),
-        Repo.bestWeights(),
+        Repo.liftScores(),
+        Repo.myStats(),
         Repo.exercises(),
       ]);
       if (!mounted) return;
@@ -57,8 +61,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
         entries = r[0] as List<FoodEntry>;
         water = r[1] as Map<String, int>;
         workouts = r[2] as List<Map<String, dynamic>>;
-        records = r[3] as Map<String, double>;
-        exercises = r[4] as List<Exercise>;
+        scores = r[3] as List<({String exerciseId, int score, double weightKg, int reps})>;
+        overall = (r[4] as ({int xp, int xpToday, int? overall})).overall;
+        exercises = r[5] as List<Exercise>;
         error = null;
       });
     } catch (e) {
@@ -84,7 +89,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
         .where((w) => DateTime.parse(w['started_at'] as String).toLocal().isAfter(DateTime(weekStart.year, weekStart.month, weekStart.day)))
         .length;
     final names = {for (final e in exercises) e.id: e.name};
-    final top = (records.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(5);
 
     Widget stat(String label, String value, String sub) => Expanded(
       child: Box(
@@ -139,23 +143,39 @@ class _ProgressScreenState extends State<ProgressScreen> {
             Txt('Lime = within 10% of ${fmtNum(t.kcal)} kcal · orange = under or over. Tap for the full diary.', v: TV.small, muted: true),
           ]),
         ),
-        const Txt('Personal records', v: TV.h2),
-        if (top.isEmpty) const Txt('Finish a workout with weights to set your first records.', muted: true),
-        for (final r in top)
-          Box(
-            padding: const EdgeInsets.all(14),
-            radius: 16,
-            child: RowX([
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.fitness_center_rounded, color: c.accentInk),
-              ),
-              Expanded(child: Txt(names[r.key] ?? r.key, v: TV.bodyStrong)),
-              Txt(fmtWeight(r.value, units), v: TV.number, size: 18),
-            ], gap: 14),
+        RowX([
+          const Expanded(child: Txt('Strength rank', v: TV.h2)),
+          TextButton(
+            onPressed: () => context.go('/community?tab=ranks'),
+            child: const Txt('Leaderboards', v: TV.small),
           ),
+        ]),
+        if (scores.isEmpty)
+          const Box(child: Txt('Log a weighted set of a main lift (bench, squat, deadlift, rows, presses…) to get your first rank.', muted: true))
+        else ...[
+          if (overall != null) _OverallCard(overall!, lifts: scores.length),
+          for (final r in scores)
+            Box(
+              padding: const EdgeInsets.all(14),
+              radius: 16,
+              onTap: () => context.push('/exercises'),
+              child: Col([
+                RowX([Expanded(child: Txt(names[r.exerciseId] ?? r.exerciseId, v: TV.bodyStrong)), TierChip(r.score)]),
+                Bar(value: tierProgress(r.score), color: tierFor(r.score).color, height: 6),
+                Txt(
+                  '${r.weightKg > 0 ? '${fmtWeight(r.weightKg, units)} × ${r.reps}' : '${r.reps} reps'}'
+                  '${nextTier(r.score) == null ? ' · top tier' : ' · ${nextTier(r.score)!.min - r.score} to ${nextTier(r.score)!.name}'}',
+                  v: TV.small,
+                  muted: true,
+                ),
+              ], gap: 8),
+            ),
+          const Txt(
+            'Scores run 1–1000 and compare your best set to your body weight and sex. Overall is the average of your top 5 lifts.',
+            v: TV.small,
+            muted: true,
+          ),
+        ],
         const Txt('Recent workouts', v: TV.h2),
         if (workouts.isEmpty) const Txt('No workouts yet. Start one from Home.', muted: true),
         for (final w in workouts.take(8))
@@ -177,6 +197,40 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ]),
           ),
       ],
+    );
+  }
+}
+
+class _OverallCard extends StatelessWidget {
+  const _OverallCard(this.score, {required this.lifts});
+  final int score, lifts;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mx;
+    final t = tierFor(score), n = nextTier(score);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: t.color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: t.color, width: 2),
+      ),
+      child: Col([
+        RowX([
+          Icon(Icons.shield_rounded, size: 44, color: t.color),
+          Expanded(
+            child: Col([const Txt('Overall strength', v: TV.label, muted: true), Txt(t.name, v: TV.title)], gap: 2),
+          ),
+          Txt('$score', v: TV.number, size: 30),
+        ], gap: 12),
+        Bar(value: tierProgress(score), color: t.color),
+        Txt(
+          n == null ? 'Legend: the top tier.' : '${n.min - score} points to ${n.name}${lifts < 5 ? ' · rank $lifts of 5 lifts to raise it' : ''}',
+          v: TV.small,
+          color: c.text,
+        ),
+      ]),
     );
   }
 }

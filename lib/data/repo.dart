@@ -294,6 +294,82 @@ class Repo {
     await _db.from('progress_photos').delete().eq('id', id);
   }
 
+  // ---- ranks, XP, quests, medals, leaderboards ---------------------------------
+
+  /// Total XP, XP in the last 24 hours, and overall strength score (null until a ranked lift).
+  static Future<({int xp, int xpToday, int? overall})> myStats() async {
+    final r = (await _db.rpc('my_stats') as Map).cast<String, dynamic>();
+    return (xp: (r['xp'] as num).toInt(), xpToday: (r['xp_today'] as num).toInt(), overall: (r['overall'] as num?)?.toInt());
+  }
+
+  /// Best score per exercise, highest first.
+  static Future<List<({String exerciseId, int score, double weightKg, int reps})>> liftScores() async {
+    final rows = await _db.from('lift_scores').select('exercise_id,best_score,best_weight_kg,best_reps').order('best_score', ascending: false);
+    return [
+      for (final r in rows)
+        (
+          exerciseId: r['exercise_id'] as String,
+          score: (r['best_score'] as num).toInt(),
+          weightKg: (r['best_weight_kg'] as num).toDouble(),
+          reps: (r['best_reps'] as num).toInt(),
+        ),
+    ];
+  }
+
+  static Future<List<({String id, String title, int target, int progress, int xp, bool claimed})>> quests(String day, String tz) async {
+    final rows = await _db.rpc('my_quests', params: {'p_day': day, 'p_tz': tz}) as List;
+    return [
+      for (final r in rows.cast<Map>())
+        (
+          id: r['id'] as String,
+          title: r['title'] as String,
+          target: (r['target'] as num).toInt(),
+          progress: (r['progress'] as num).toInt(),
+          xp: (r['xp'] as num).toInt(),
+          claimed: r['claimed'] as bool,
+        ),
+    ];
+  }
+
+  static Future<int> claimQuest(String day, String tz, String quest) async =>
+      (await _db.rpc('claim_quest', params: {'p_day': day, 'p_tz': tz, 'p_quest': quest}) as num).toInt();
+
+  /// Checks for newly earned medals (awarding them) and returns every medal with progress.
+  static Future<List<({String id, String title, String description, int goal, int progress, DateTime? earnedAt})>> medals() async {
+    final rows = await _db.rpc('check_medals') as List;
+    return [
+      for (final r in rows.cast<Map>())
+        (
+          id: r['id'] as String,
+          title: r['title'] as String,
+          description: r['description'] as String,
+          goal: (r['goal'] as num).toInt(),
+          progress: (r['progress'] as num).toInt(),
+          earnedAt: r['earned_at'] == null ? null : DateTime.parse(r['earned_at'] as String),
+        ),
+    ];
+  }
+
+  /// metric: strength | xp | streak; scope: friends | country | world.
+  static Future<List<({int rank, String userId, String name, String? country, int value, bool isMe})>> leaderboard(
+    String metric,
+    String scope, {
+    String? exercise,
+  }) async {
+    final rows = await _db.rpc('leaderboard', params: {'metric': metric, 'scope': scope, 'exercise': exercise, 'lim': 50}) as List;
+    return [
+      for (final r in rows.cast<Map>())
+        (
+          rank: (r['rank'] as num).toInt(),
+          userId: r['user_id'] as String,
+          name: r['name'] as String,
+          country: r['country'] as String?,
+          value: (r['value'] as num).toInt(),
+          isMe: r['is_me'] as bool,
+        ),
+    ];
+  }
+
   // ---- account ----------------------------------------------------------------
 
   static Future<void> deleteAccount() async {

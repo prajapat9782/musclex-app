@@ -23,6 +23,7 @@ class Profile {
     this.units = 'metric',
     List<String>? newsTopics,
     this.isPublic = true,
+    this.country,
   }) : newsTopics = newsTopics ?? [...kNewsTopics];
 
   String name, sex, goal, activity, level, units;
@@ -30,6 +31,9 @@ class Profile {
   double heightCm, weightKg, targetKg;
   List<String> newsTopics;
   bool isPublic;
+
+  /// ISO country code for country leaderboards, e.g. 'IN'.
+  String? country;
 
   Profile copy() => Profile.fromJson(toJson());
 
@@ -47,6 +51,7 @@ class Profile {
     units: (j['units'] as String?) ?? 'metric',
     newsTopics: ((j['news_topics'] as List?) ?? kNewsTopics).cast<String>().toList(),
     isPublic: (j['is_public'] as bool?) ?? true,
+    country: j['country'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +68,7 @@ class Profile {
     'units': units,
     'news_topics': newsTopics,
     'is_public': isPublic,
+    'country': country,
   };
 }
 
@@ -183,10 +189,14 @@ class Exercise {
     required this.level,
     required this.muscles,
     required this.steps,
+    this.ranked = false,
   });
 
   final String id, name, group, equipment, level;
   final List<String> muscles, steps;
+
+  /// True when the lift has a strength standard and earns a 1–1000 score.
+  final bool ranked;
 
   factory Exercise.fromRow(Map<String, dynamic> r) => Exercise(
     id: r['id'] as String,
@@ -196,6 +206,7 @@ class Exercise {
     level: r['level'] as String,
     muscles: ((r['muscles'] as List?) ?? []).cast<String>(),
     steps: ((r['steps'] as List?) ?? []).cast<String>(),
+    ranked: r['elite_m'] != null,
   );
 }
 

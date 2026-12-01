@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../app/theme.dart';
 import '../data/app_state.dart';
+import '../data/models.dart';
 import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
+import '../logic/ranks.dart';
+import '../ui/game.dart';
 import '../ui/kit.dart';
 
 class WorkoutSummary {
@@ -17,6 +20,7 @@ class WorkoutSummary {
     required this.volumeKg,
     required this.sets,
     required this.records,
+    this.gains,
   });
   final String workoutId, title;
   final Duration duration;
@@ -25,6 +29,73 @@ class WorkoutSummary {
 
   /// (exercise, weight kg, reps) for each new personal record.
   final List<(String, double, int)> records;
+
+  /// XP, rank-ups and medals from this workout (null if they couldn't be loaded).
+  final GameGains? gains;
+}
+
+class GameGains {
+  const GameGains({required this.xp, required this.levelBefore, required this.levelAfter, required this.rankUps, required this.medals});
+  final int xp, levelBefore, levelAfter;
+
+  /// (lift name, new score, previous tier name or null when first ranked)
+  final List<(String, int, String?)> rankUps;
+  final List<String> medals;
+}
+
+/// Game state captured before saving a workout, so the gains can be shown after.
+class GameSnapshot {
+  GameSnapshot._(this.xp, this.scores, this.medals);
+  final int xp;
+  final Map<String, int> scores;
+  final Set<String> medals;
+
+  static Future<GameSnapshot?> take() async {
+    try {
+      final r = await Future.wait([Repo.myStats(), Repo.liftScores(), Repo.medals()]);
+      return GameSnapshot._(
+        (r[0] as ({int xp, int xpToday, int? overall})).xp,
+        {for (final l in r[1] as List<({String exerciseId, int score, double weightKg, int reps})>) l.exerciseId: l.score},
+        {
+          for (final m in r[2] as List<({String id, String title, String description, int goal, int progress, DateTime? earnedAt})>)
+            if (m.earnedAt != null) m.id,
+        },
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<GameGains?> diff() async {
+    try {
+      // Medals first: newly earned ones add XP.
+      final medalsNow = await Repo.medals();
+      final r = await Future.wait([Repo.myStats(), Repo.liftScores(), Repo.exercises()]);
+      final xpNow = (r[0] as ({int xp, int xpToday, int? overall})).xp;
+      final names = {for (final e in r[2] as List<Exercise>) e.id: e.name};
+      final ups = <(String, int, String?)>[];
+      for (final l in r[1] as List<({String exerciseId, int score, double weightKg, int reps})>) {
+        final old = scores[l.exerciseId];
+        if (old == null) {
+          ups.add((names[l.exerciseId] ?? l.exerciseId, l.score, null));
+        } else if (tierFor(l.score).name != tierFor(old).name) {
+          ups.add((names[l.exerciseId] ?? l.exerciseId, l.score, tierFor(old).name));
+        }
+      }
+      return GameGains(
+        xp: xpNow - xp,
+        levelBefore: levelFor(xp).level,
+        levelAfter: levelFor(xpNow).level,
+        rankUps: ups,
+        medals: [
+          for (final m in medalsNow)
+            if (m.earnedAt != null && !medals.contains(m.id)) m.title,
+        ],
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class WorkoutDoneScreen extends StatefulWidget {
@@ -149,6 +220,49 @@ class _WorkoutDoneScreenState extends State<WorkoutDoneScreen> {
               ),
             ], gap: 14),
           ),
+        if (s.gains case final g?) ...[
+          Box(
+            child: RowX([
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(12)),
+                child: Txt('${g.levelAfter}', v: TV.number, size: 18, color: c.accentInk),
+              ),
+              Expanded(
+                child: Col([
+                  Txt(g.levelAfter > g.levelBefore ? 'Level up! Level ${g.levelAfter}' : 'Level ${g.levelAfter}', v: TV.bodyStrong),
+                  Txt('+${fmtInt(g.xp)} XP from this workout', v: TV.small, muted: true),
+                ], gap: 2),
+              ),
+            ], gap: 14),
+          ),
+          for (final u in g.rankUps)
+            Box(
+              highlight: true,
+              child: RowX([
+                Icon(Icons.shield_rounded, size: 40, color: tierFor(u.$2).color),
+                Expanded(
+                  child: Col([
+                    Txt(u.$3 == null ? 'New rank' : 'Rank up · ${u.$3} → ${tierFor(u.$2).name}', v: TV.label, color: c.accentInk),
+                    Txt(u.$1, v: TV.bodyStrong),
+                  ], gap: 2),
+                ),
+                TierChip(u.$2),
+              ], gap: 14),
+            ),
+          for (final m in g.medals)
+            Box(
+              highlight: true,
+              child: RowX([
+                Icon(Icons.military_tech_rounded, size: 40, color: c.accentInk),
+                Expanded(
+                  child: Col([Txt('Medal earned · +100 XP', v: TV.label, color: c.accentInk), Txt(m, v: TV.bodyStrong)], gap: 2),
+                ),
+              ], gap: 14),
+            ),
+        ],
         Box(
           child: Col([
             RowX([

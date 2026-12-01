@@ -11,9 +11,13 @@ import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
 import '../ui/kit.dart';
+import 'leaderboards.dart';
 
 class CommunityScreen extends StatefulWidget {
-  const CommunityScreen({super.key});
+  const CommunityScreen({super.key, this.tab});
+
+  /// 'ranks' opens Leaderboards; anything else opens the feed.
+  final String? tab;
 
   @override
   State<CommunityScreen> createState() => _CommunityScreenState();
@@ -21,6 +25,8 @@ class CommunityScreen extends StatefulWidget {
 
 class _CommunityScreenState extends State<CommunityScreen> {
   String scope = 'all';
+  late String tab = widget.tab == 'ranks' ? 'ranks' : 'feed';
+  final boardKey = GlobalKey<LeaderboardsState>();
   List<FeedPost> posts = [];
   List<Athlete> leaders = [], results = [];
   bool loading = true, more = true, loadingMore = false, searching = false;
@@ -32,6 +38,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
   void initState() {
     super.initState();
     load();
+  }
+
+  @override
+  void didUpdateWidget(CommunityScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.tab != old.tab && widget.tab != null) setState(() => tab = widget.tab == 'ranks' ? 'ranks' : 'feed');
   }
 
   @override
@@ -151,131 +163,137 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final isPublic = context.watch<AppState>().profile?.isPublic ?? true;
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
-        if (n.metrics.pixels > n.metrics.maxScrollExtent - 400) loadMore();
+        if (tab == 'feed' && n.metrics.pixels > n.metrics.maxScrollExtent - 400) loadMore();
         return false;
       },
       child: MxPage(
-        onRefresh: load,
+        onRefresh: () => tab == 'feed' ? load() : (boardKey.currentState?.load() ?? Future.value()),
         children: [
           Header(
             'Community',
             trailing: RoundButton(icon: Icons.edit_outlined, label: 'Post an update', filled: true, onTap: compose),
           ),
-          TextField(
-            onChanged: search,
-            style: Txt.style(context, TV.body),
-            decoration: InputDecoration(
-              hintText: 'Search athletes',
-              prefixIcon: Icon(Icons.search_rounded, color: c.muted),
-              suffixIcon: searching
-                  ? const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  : null,
-              filled: true,
-              fillColor: c.surface,
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: c.line),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: c.accentInk, width: 2),
-              ),
-            ),
-          ),
-          if (q.trim().length >= 2) ...[
-            if (!searching && results.isEmpty) Txt('No public athletes named “${q.trim()}”.', muted: true),
-            for (final a in results)
-              Box(
-                padding: const EdgeInsets.all(12),
-                radius: 16,
-                onTap: () => openAthlete(a.id),
-                child: RowX([
-                  Avatar(a.name, seed: a.id),
-                  Expanded(
-                    child: Col([
-                      Txt(a.name, v: TV.bodyStrong),
-                      Txt('${goalOf(a.goal ?? 'muscle').short} · ${a.streak}-day streak', v: TV.small, muted: true),
-                    ], gap: 2),
-                  ),
-                  Btn(
-                    a.isFollowing ? 'Following' : 'Follow',
-                    kind: a.isFollowing ? BtnKind.secondary : BtnKind.primary,
-                    height: 40,
-                    expand: false,
-                    onTap: () => follow(a),
-                  ),
-                ]),
-              ),
-          ],
-          if (!isPublic)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(14)),
-              child: const Txt('Your profile is private: only you see your posts. Turn on Public progress in Profile to share.', v: TV.small),
-            ),
-          if (leaders.isNotEmpty) ...[
-            const Txt('Top streaks', v: TV.h2, size: 18),
-            SizedBox(
-              height: 136,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: leaders.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, i) {
-                  final a = leaders[i];
-                  return SizedBox(
-                    width: 108,
-                    child: Box(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                      radius: 18,
-                      onTap: () => openAthlete(a.id),
-                      child: Col([
-                        Center(child: Avatar(a.name, size: 48, seed: a.id)),
-                        Txt(a.name, v: TV.bodyStrong, size: 13, maxLines: 1, align: TextAlign.center),
-                        RowX(
-                          [Icon(Icons.local_fire_department_rounded, size: 14, color: c.flame), Txt('${a.streak}', v: TV.small, color: c.flame)],
-                          gap: 4,
-                          main: MainAxisAlignment.center,
-                        ),
-                      ], gap: 6),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-          Segmented(
-            options: const [('all', 'Everyone'), ('following', 'Following')],
-            value: scope,
-            onChanged: (v) {
-              setState(() {
-                scope = v;
-                posts = [];
-              });
-              load();
-            },
-          ),
-          ErrorNote(error),
-          if (loading)
-            const Center(
-              child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
-            ),
-          if (!loading && posts.isEmpty)
-            Box(
-              child: Col([
-                Txt(scope == 'following' ? 'Nothing here yet' : 'Be the first to post', v: TV.h2, align: TextAlign.center),
-                Txt(
-                  scope == 'following' ? 'Follow athletes from search or Top streaks to fill this feed.' : 'Finish a workout and share it, or post an update.',
-                  muted: true,
-                  align: TextAlign.center,
+          Segmented(options: const [('feed', 'Feed'), ('ranks', 'Leaderboards')], value: tab, onChanged: (v) => setState(() => tab = v)),
+          if (tab == 'ranks') Leaderboards(key: boardKey),
+          if (tab == 'feed') ...[
+            TextField(
+              onChanged: search,
+              style: Txt.style(context, TV.body),
+              decoration: InputDecoration(
+                hintText: 'Search athletes',
+                prefixIcon: Icon(Icons.search_rounded, color: c.muted),
+                suffixIcon: searching
+                    ? const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    : null,
+                filled: true,
+                fillColor: c.surface,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: c.line),
                 ),
-              ], gap: 6),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: c.accentInk, width: 2),
+                ),
+              ),
             ),
-          for (final p in posts) _PostCard(post: p, onCheer: () => cheer(p), onOpen: () => openAthlete(p.userId), onDelete: () => delete(p)),
-          if (loadingMore) const Center(child: CircularProgressIndicator()),
+            if (q.trim().length >= 2) ...[
+              if (!searching && results.isEmpty) Txt('No public athletes named “${q.trim()}”.', muted: true),
+              for (final a in results)
+                Box(
+                  padding: const EdgeInsets.all(12),
+                  radius: 16,
+                  onTap: () => openAthlete(a.id),
+                  child: RowX([
+                    Avatar(a.name, seed: a.id),
+                    Expanded(
+                      child: Col([
+                        Txt(a.name, v: TV.bodyStrong),
+                        Txt('${goalOf(a.goal ?? 'muscle').short} · ${a.streak}-day streak', v: TV.small, muted: true),
+                      ], gap: 2),
+                    ),
+                    Btn(
+                      a.isFollowing ? 'Following' : 'Follow',
+                      kind: a.isFollowing ? BtnKind.secondary : BtnKind.primary,
+                      height: 40,
+                      expand: false,
+                      onTap: () => follow(a),
+                    ),
+                  ]),
+                ),
+            ],
+            if (!isPublic)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(14)),
+                child: const Txt('Your profile is private: only you see your posts. Turn on Public progress in Profile to share.', v: TV.small),
+              ),
+            if (leaders.isNotEmpty) ...[
+              const Txt('Top streaks', v: TV.h2, size: 18),
+              SizedBox(
+                height: 136,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: leaders.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, i) {
+                    final a = leaders[i];
+                    return SizedBox(
+                      width: 108,
+                      child: Box(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                        radius: 18,
+                        onTap: () => openAthlete(a.id),
+                        child: Col([
+                          Center(child: Avatar(a.name, size: 48, seed: a.id)),
+                          Txt(a.name, v: TV.bodyStrong, size: 13, maxLines: 1, align: TextAlign.center),
+                          RowX(
+                            [Icon(Icons.local_fire_department_rounded, size: 14, color: c.flame), Txt('${a.streak}', v: TV.small, color: c.flame)],
+                            gap: 4,
+                            main: MainAxisAlignment.center,
+                          ),
+                        ], gap: 6),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            Segmented(
+              options: const [('all', 'Everyone'), ('following', 'Following')],
+              value: scope,
+              onChanged: (v) {
+                setState(() {
+                  scope = v;
+                  posts = [];
+                });
+                load();
+              },
+            ),
+            ErrorNote(error),
+            if (loading)
+              const Center(
+                child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+              ),
+            if (!loading && posts.isEmpty)
+              Box(
+                child: Col([
+                  Txt(scope == 'following' ? 'Nothing here yet' : 'Be the first to post', v: TV.h2, align: TextAlign.center),
+                  Txt(
+                    scope == 'following'
+                        ? 'Follow athletes from search or Top streaks to fill this feed.'
+                        : 'Finish a workout and share it, or post an update.',
+                    muted: true,
+                    align: TextAlign.center,
+                  ),
+                ], gap: 6),
+              ),
+            for (final p in posts) _PostCard(post: p, onCheer: () => cheer(p), onOpen: () => openAthlete(p.userId), onDelete: () => delete(p)),
+            if (loadingMore) const Center(child: CircularProgressIndicator()),
+          ],
         ],
       ),
     );
