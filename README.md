@@ -31,6 +31,7 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | **Weekly challenges** (Community → Challenges): 3 new challenges every Monday (workouts, sets, tonnes lifted, habits, food, water, weigh-ins, cheers), join, live standings, XP when finished | ✅ new |
 | **Invites**: personal 6-character code (Profile → Friends, or Community), share it; a friend who enters it in their first 14 days follows you back and you both get 100 XP | ✅ new |
 | **Share images**: workout summary card (time, volume, sets, PRs, rank-ups, streak) and strength rank card, shared to any app | ✅ new |
+| **Health sync** (Profile → Apple Health / Health Connect): steps tick the 10,000-steps habit, weigh-ins from the last 30 days are imported, finished workouts are saved as strength training | ✅ new · needs a phone build to test |
 | **Muscle map** (Progress): front and back body coloured by sets in the last 7 days, or by strength tier; tap a muscle for its sets, best lift and matching exercises | ✅ new |
 | Server push (FCM/APNs) for cheers while the app is closed | ⏭ needs a Firebase project |
 | News | ⏸ on hold |
@@ -108,4 +109,5 @@ flutter test
 1. **Accounts**: Apple Developer ($99/year), Google Play Console ($25 once).
 2. **Supabase auth**: in Authentication → URL Configuration, set the Site URL to your website or app link, and customise the confirmation email.
 3. **Build**: `flutter build appbundle` (Play Store) and `flutter build ipa` (App Store; needs a Mac with Xcode). Test first with Play internal testing and TestFlight.
-4. **Store requirements** for health & fitness apps: privacy policy URL, in-app account deletion (done — Profile → Delete account), health disclaimer (shown in setup and Profile), camera and photo library permission text (set in `ios/Runner/Info.plist` and the Android manifest).
+4. **Health sync**: in Xcode, Runner → Signing & Capabilities, check that HealthKit is listed (the entitlement file is already set). Google Play asks for a Health Connect declaration form for the steps, weight and exercise permissions.
+5. **Store requirements** for health & fitness apps: privacy policy URL, in-app account deletion (done — Profile → Delete account), health disclaimer (shown in setup and Profile), camera and photo library permission text (set in `ios/Runner/Info.plist` and the Android manifest).

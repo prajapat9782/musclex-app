@@ -8,6 +8,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../logic/dates.dart';
+import '../logic/health_sync.dart';
 import '../logic/nutrition.dart';
 import '../logic/reminders.dart';
 import '../logic/tz.dart';
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   ({int xp, int xpToday, int? overall})? stats;
   List<Quest> quests = [];
   String? claiming;
+  int? steps;
 
   @override
   void initState() {
@@ -49,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> load() async {
     loadGame();
+    syncHealth();
     try {
       final r = await Future.wait([
         Repo.habits(addDays(today, -180), today),
@@ -73,6 +76,36 @@ class _HomeScreenState extends State<HomeScreen> {
       reschedule();
     } catch (e) {
       if (mounted) setState(() => error = errorText(e));
+    }
+  }
+
+  /// Pulls steps (ticks the 10,000-steps habit) and new weigh-ins from the phone's health app.
+  Future<void> syncHealth() async {
+    if (!await HealthSync.isEnabled()) return;
+    final s = await HealthSync.stepsToday();
+    if (!mounted) return;
+    setState(() => steps = s);
+    try {
+      if (s != null && s >= stepGoal && !(habits[today]?.contains('steps') ?? false)) {
+        await Repo.setHabit(today, 'steps', true);
+        if (mounted) setState(() => habits.putIfAbsent(today, () => {}).add('steps'));
+        reschedule();
+        loadGame();
+      }
+      final fromHealth = await HealthSync.recentWeights();
+      if (fromHealth.isEmpty) return;
+      final logged = await Repo.weights();
+      final add = weightsToImport(fromHealth, logged.map((w) => w.$1));
+      for (final w in add) {
+        await Repo.logWeight(w.$1, w.$2);
+      }
+      if (add.isNotEmpty && mounted) {
+        final newest = [...logged, ...add]..sort((a, b) => a.$1.compareTo(b.$1));
+        await context.read<AppState>().update((p) => p.weightKg = newest.last.$2);
+        if (mounted) showSnack(context, 'Imported ${add.length} weigh-in${add.length == 1 ? '' : 's'} from ${HealthSync.appName}');
+      }
+    } catch (_) {
+      // Sync is best-effort; Home keeps working without it.
     }
   }
 
@@ -336,7 +369,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
         ),
         RowX([const Expanded(child: Txt('Daily habits', v: TV.h2)), Txt('${todays.length} ticked today', v: TV.small, muted: true)]),
-        for (final h in _manualHabits) _HabitRow(title: h.$2, detail: h.$3, done: todays.contains(h.$1), streak: _habitStreak(h.$1), onTap: () => toggle(h.$1)),
+        for (final h in _manualHabits)
+          _HabitRow(
+            title: h.$2,
+            detail: h.$1 == 'steps' && steps != null ? '${fmtNum(steps!)} steps today · from ${HealthSync.appName}' : h.$3,
+            done: todays.contains(h.$1),
+            streak: _habitStreak(h.$1),
+            onTap: () => toggle(h.$1),
+          ),
         _HabitRow(
           title: 'Drink ${fmtVolume(waterGoal, units)} water',
           detail: '${fmtVolume(water, units)} logged · tap to add',

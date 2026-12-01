@@ -7,6 +7,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../logic/nutrition.dart';
+import '../logic/health_sync.dart';
 import '../ui/kit.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -120,6 +121,7 @@ class ProfileScreen extends StatelessWidget {
         section('Friends', [
           Btn('Invite friends · +100 XP each', kind: BtnKind.secondary, height: 48, icon: Icons.group_add_rounded, onTap: () => context.push('/invite')),
         ]),
+        if (HealthSync.supported) section(HealthSync.appName, const [_HealthToggle()]),
         section('Notifications', [
           Btn('Reminders', kind: BtnKind.secondary, height: 48, icon: Icons.alarm_rounded, onTap: () => context.push('/reminders')),
           Btn('Notification inbox', kind: BtnKind.secondary, height: 48, icon: Icons.notifications_none_rounded, onTap: () => context.push('/notifications')),
@@ -154,4 +156,57 @@ class ProfileScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+class _HealthToggle extends StatefulWidget {
+  const _HealthToggle();
+
+  @override
+  State<_HealthToggle> createState() => _HealthToggleState();
+}
+
+class _HealthToggleState extends State<_HealthToggle> {
+  bool on = false, busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    HealthSync.isEnabled().then((v) {
+      if (mounted) setState(() => on = v);
+    });
+  }
+
+  Future<void> change(bool v) async {
+    setState(() => busy = true);
+    String? problem;
+    if (v) {
+      problem = await HealthSync.enable();
+    } else {
+      await HealthSync.disable();
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      on = v && problem == null;
+    });
+    showSnack(context, problem ?? (v ? 'Connected to ${HealthSync.appName}' : 'Sync turned off'));
+  }
+
+  @override
+  Widget build(BuildContext context) => RowX([
+    Expanded(
+      child: Col([
+        Txt('Sync with ${HealthSync.appName}', v: TV.bodyStrong),
+        const Txt(
+          'Reads your steps (10,000 ticks the steps habit) and weigh-ins from the last 30 days, and saves finished workouts. Nothing is shared with other athletes.',
+          v: TV.small,
+          muted: true,
+        ),
+      ], gap: 2),
+    ),
+    if (busy)
+      const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
+    else
+      Toggle(label: 'Sync with ${HealthSync.appName}', value: on, onChanged: change),
+  ]);
 }

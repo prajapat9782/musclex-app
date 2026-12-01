@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>MuscleX reads your steps to tick the 10,000-steps habit and your weight to keep your progress and calorie plan up to date.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>MuscleX saves the workouts you finish to Apple Health.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>MuscleX saves workout and rank images to your photos when you choose Save Image.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

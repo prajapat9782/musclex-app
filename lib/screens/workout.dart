@@ -9,6 +9,7 @@ import '../data/app_state.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../logic/dates.dart';
+import '../logic/health_sync.dart';
 import '../logic/nutrition.dart';
 import '../logic/workout_draft.dart';
 import '../logic/workout_plan.dart';
@@ -133,6 +134,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         sets: [for (final d in done) (exerciseId: d.exercise.id, index: d.index, weight: d.set.weight, reps: d.set.reps)],
       );
       await Repo.setHabit(todayKey(), 'workout', true);
+      HealthSync.saveWorkout(id: id, title: draft.title, start: draft.startedAt, end: ended);
       final prs = <(String, double, int)>[];
       for (final e in draft.exercises) {
         final top = e.sets.where((s) => s.done && s.weight > 0).fold<DraftSet?>(null, (a, s) => a == null || s.weight > a.weight ? s : a);
