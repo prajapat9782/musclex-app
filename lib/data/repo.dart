@@ -294,6 +294,17 @@ class Repo {
     await _db.from('progress_photos').delete().eq('id', id);
   }
 
+  /// Sets logged per exercise since [since] (for the muscle map).
+  static Future<Map<String, int>> setCountsSince(DateTime since) async {
+    final rows = await _db.from('workout_sets').select('exercise_id').gte('created_at', since.toUtc().toIso8601String()).limit(5000);
+    final out = <String, int>{};
+    for (final r in rows) {
+      final id = r['exercise_id'] as String;
+      out[id] = (out[id] ?? 0) + 1;
+    }
+    return out;
+  }
+
   // ---- ranks, XP, quests, medals, leaderboards ---------------------------------
 
   /// Total XP, XP in the last 24 hours, and overall strength score (null until a ranked lift).

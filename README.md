@@ -12,7 +12,7 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | 6-step profile setup with real calorie maths (Mifflin-St Jeor), metric/imperial | ✅ |
 | Home: streak, weekly check-ins, habits, today's workout, calories | ✅ |
 | **Live workout**: plan from your split, previous numbers, set logging, rest timer, add/remove exercises, saved on the phone if the app closes | ✅ new |
-| **Exercise library**: 24 exercises with muscles, how-to steps and your best | ✅ new |
+| **Exercise library**: 128 exercises (75 ranked) with muscles, how-to steps, your best and your rank; filter by body part, muscle, ranked only; search by name, muscle or equipment | ✅ |
 | **Workout complete**: duration, volume, sets, new personal records, share to community | ✅ new |
 | **Community**: feed (Everyone / Following), cheers, follow, top streaks, search, post an update | ✅ new |
 | **Athlete profile**: followers, workouts, streak, 12-week activity, records | ✅ new |
@@ -28,6 +28,7 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | **XP and levels**: XP for sets, workouts, lift bests, habits, meals, water, weigh-ins and posts; level card on Home | ✅ new |
 | **Daily quests**: 3 new quests a day on Home with Claim buttons | ✅ new |
 | **Medals**: 14 medals with progress (Profile → Home level card → Achievements); rank-ups, XP and medals shown after each workout | ✅ new |
+| **Muscle map** (Progress): front and back body coloured by sets in the last 7 days, or by strength tier; tap a muscle for its sets, best lift and matching exercises | ✅ new |
 | Server push (FCM/APNs) for cheers while the app is closed | ⏭ needs a Firebase project |
 | News | ⏸ on hold |
 
@@ -60,8 +61,9 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 4. `0004_notifications.sql` — notification inbox filled by triggers on cheers and follows
 5. `0005_progress_photos.sql` — private `progress-photos` storage bucket (one folder per user) and the photo list
 6. `0006_gamification.sql` — strength standards and scores, XP events, quests, medals, leaderboards and country
+7. `0007_exercise_library.sql` — 104 more exercises, 52 of them with strength standards
 
-All six are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All seven are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 

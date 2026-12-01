@@ -14,6 +14,7 @@ import '../logic/nutrition.dart';
 import '../logic/ranks.dart';
 import '../ui/game.dart';
 import '../ui/kit.dart';
+import 'body_map_section.dart';
 import 'progress_sections.dart';
 
 class ProgressScreen extends StatefulWidget {
@@ -35,9 +36,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
   String? error;
   final weightKey = GlobalKey<WeightSectionState>();
   final photosKey = GlobalKey<PhotosSectionState>();
+  final mapKey = GlobalKey<BodyMapSectionState>();
 
   Future<void> refresh() async {
-    await Future.wait([load(), weightKey.currentState?.load() ?? Future.value(), photosKey.currentState?.load() ?? Future.value()]);
+    await Future.wait([
+      load(),
+      weightKey.currentState?.load() ?? Future.value(),
+      photosKey.currentState?.load() ?? Future.value(),
+      mapKey.currentState?.load() ?? Future.value(),
+    ]);
   }
 
   @override
@@ -107,6 +114,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           stat('On target', '$onTarget/7', 'days of food'),
           stat('Water goal', '$waterHit/7', 'days hit'),
         ], gap: 10),
+        BodyMapSection(key: mapKey),
         WeightSection(key: weightKey),
         PhotosSection(key: photosKey),
         Box(

@@ -84,7 +84,7 @@ GoRouter buildRouter(AppState state) {
       ),
       GoRoute(
         path: '/exercises',
-        builder: (_, s) => ExercisesScreen(picking: s.uri.queryParameters['pick'] == '1'),
+        builder: (_, s) => ExercisesScreen(picking: s.uri.queryParameters['pick'] == '1', muscle: s.uri.queryParameters['muscle']),
       ),
       GoRoute(
         path: '/athlete/:id',

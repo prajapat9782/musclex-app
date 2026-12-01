@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../app/theme.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../logic/body_map.dart';
 import '../logic/nutrition.dart';
 import '../logic/ranks.dart';
 import '../ui/game.dart';
@@ -22,8 +23,11 @@ const _tints = {
 
 /// Exercise library; with [picking] it returns the chosen exercise.
 class ExercisesScreen extends StatefulWidget {
-  const ExercisesScreen({super.key, this.picking = false});
+  const ExercisesScreen({super.key, this.picking = false, this.muscle});
   final bool picking;
+
+  /// Region name (e.g. 'lats') to open filtered by muscle.
+  final String? muscle;
 
   @override
   State<ExercisesScreen> createState() => _ExercisesScreenState();
@@ -34,6 +38,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   Map<String, double> best = {};
   Map<String, int> scores = {};
   String group = 'All', q = '';
+  late Region? muscle = Region.byName(widget.muscle);
+  bool rankedOnly = false;
   String? open, error;
 
   @override
@@ -63,9 +69,12 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     final c = context.mx;
     final units = context.watch<AppSettings>().units;
     final s = q.trim().toLowerCase();
-    final list = all
+    final list = (muscle == null ? all : exercisesFor(muscle!, all))
         .where(
-          (e) => (group == 'All' || e.group == group) && (s.isEmpty || e.name.toLowerCase().contains(s) || e.muscles.any((m) => m.toLowerCase().contains(s))),
+          (e) =>
+              (group == 'All' || e.group == group) &&
+              (!rankedOnly || e.ranked) &&
+              (s.isEmpty || e.name.toLowerCase().contains(s) || e.equipment.toLowerCase().contains(s) || e.muscles.any((m) => m.toLowerCase().contains(s))),
         )
         .toList();
 
@@ -76,7 +85,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           onChanged: (v) => setState(() => q = v),
           style: Txt.style(context, TV.body),
           decoration: InputDecoration(
-            hintText: 'Search exercises or muscles',
+            hintText: 'Search exercises, muscles or equipment',
             prefixIcon: Icon(Icons.search_rounded, color: c.muted),
             filled: true,
             fillColor: c.surface,
@@ -93,6 +102,14 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: RowX([for (final g in _groups) ChipBtn(g, selected: g == group, onTap: () => setState(() => group = g))], gap: 8),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: RowX([
+            ChipBtn('Ranked', selected: rankedOnly, onTap: () => setState(() => rankedOnly = !rankedOnly)),
+            ChipBtn('Any muscle', selected: muscle == null, onTap: () => setState(() => muscle = null)),
+            for (final r in Region.values) ChipBtn(r.label, selected: muscle == r, onTap: () => setState(() => muscle = muscle == r ? null : r)),
+          ], gap: 8),
         ),
         ErrorNote(error),
         if (all.isEmpty && error == null) const Center(child: CircularProgressIndicator()),
