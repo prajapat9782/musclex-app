@@ -31,6 +31,34 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
+
+# App icons: `dart run flutter_launcher_icons` (sources in assets/brand, made by make.py).
+flutter_launcher_icons:
+  image_path: assets/brand/icon.png
+  android: true
+  min_sdk_android: 26
+  adaptive_icon_background: "#0E0F0C"
+  adaptive_icon_foreground: assets/brand/icon_foreground.png
+  adaptive_icon_monochrome: assets/brand/icon_monochrome.png
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: assets/brand/icon.png
+    background_color: "#0E0F0C"
+    theme_color: "#0E0F0C"
+
+# Splash screen: `dart run flutter_native_splash:create`.
+flutter_native_splash:
+  color: "#0E0F0C"
+  image: assets/brand/splash.png
+  android_12:
+    image: assets/brand/splash_android12.png
+    color: "#0E0F0C"
+  web: true
+  fullscreen: false

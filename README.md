@@ -83,6 +83,16 @@ All ten are already applied to `musculX`. For a new project, run them in the SQL
 - Scores, XP, quests and medals are worked out only by the database (triggers and functions), so the app can't fake them. Leaderboards show name, country and score, never body weight.
 - Turning off "Public progress" in Profile hides you from the feed, search and leaderboards immediately.
 
+## Logo, icons and splash
+
+The MuscleX mark is two crossed dumbbells forming an X, volt lime (#C6F432) on near-black (#0E0F0C). Sources live in `assets/brand/` (`make.py` draws the SVGs, `render.js` turns them into PNGs; `preview.png` shows every use).
+
+- App icons (Android adaptive + themed, iOS, web): `dart run flutter_launcher_icons`
+- Splash (Android incl. 12+, iOS, web): `dart run flutter_native_splash:create`
+- Notification icon: `android/app/src/main/res/drawable-*/ic_stat_notify.png` (white silhouette, tinted lime), used by reminders and Firebase pushes.
+
+![Brand preview](assets/brand/preview.png)
+
 ## Push notifications (Firebase)
 
 App id: **app.trance.musclex** (Android and iOS). Everything is wired; it switches on when these are added:

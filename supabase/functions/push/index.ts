@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
           token: device,
           notification: { title, body },
           data: { route, title, body, kind: n.kind },
-          android: { priority: "high", notification: { channel_id: "social" } },
+          android: { priority: "high", notification: { channel_id: "social", icon: "ic_stat_notify", color: "#C6F432" } },
           apns: { payload: { aps: { sound: "default" } } },
         },
       }),

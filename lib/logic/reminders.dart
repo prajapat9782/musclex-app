@@ -1,11 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+
+/// Tint Android applies to the small notification icon.
+const brandLime = Color(0xFFC6F432);
 
 /// Which reminders the user wants, saved on the device.
 class ReminderSettings {
@@ -164,7 +168,7 @@ class Reminders {
       }
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('@drawable/ic_stat_notify'),
           iOS: DarwinInitializationSettings(requestAlertPermission: false, requestSoundPermission: false, requestBadgePermission: false),
         ),
         onDidReceiveNotificationResponse: (r) {
@@ -196,7 +200,7 @@ class Reminders {
     try {
       await _plugin.cancelAllPendingNotifications();
       const details = NotificationDetails(
-        android: AndroidNotificationDetails('reminders', 'Reminders', channelDescription: 'Workout, streak and water reminders'),
+        android: AndroidNotificationDetails('reminders', 'Reminders', channelDescription: 'Workout, streak and water reminders', color: brandLime),
         iOS: DarwinNotificationDetails(),
       );
       for (final r in planReminders(s, now: DateTime.now(), tickedToday: tickedToday, workoutTitle: workoutTitle)) {
@@ -222,6 +226,7 @@ class Reminders {
     channelDescription: 'When athletes cheer your posts or follow you',
     importance: Importance.high,
     priority: Priority.high,
+    color: brandLime,
   );
 
   /// Creates the Android channel that server pushes use, so they arrive with sound.
