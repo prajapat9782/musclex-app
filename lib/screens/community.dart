@@ -11,12 +11,13 @@ import '../data/repo.dart';
 import '../logic/dates.dart';
 import '../logic/nutrition.dart';
 import '../ui/kit.dart';
+import 'challenges.dart';
 import 'leaderboards.dart';
 
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key, this.tab});
 
-  /// 'ranks' opens Leaderboards; anything else opens the feed.
+  /// 'ranks' opens Leaderboards, 'challenges' the weekly challenges; anything else the feed.
   final String? tab;
 
   @override
@@ -25,7 +26,10 @@ class CommunityScreen extends StatefulWidget {
 
 class _CommunityScreenState extends State<CommunityScreen> {
   String scope = 'all';
-  late String tab = widget.tab == 'ranks' ? 'ranks' : 'feed';
+  late String tab = _tabOf(widget.tab);
+  final challengesKey = GlobalKey<ChallengesState>();
+
+  static String _tabOf(String? t) => const ['ranks', 'challenges'].contains(t) ? t! : 'feed';
   final boardKey = GlobalKey<LeaderboardsState>();
   List<FeedPost> posts = [];
   List<Athlete> leaders = [], results = [];
@@ -43,7 +47,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void didUpdateWidget(CommunityScreen old) {
     super.didUpdateWidget(old);
-    if (widget.tab != old.tab && widget.tab != null) setState(() => tab = widget.tab == 'ranks' ? 'ranks' : 'feed');
+    if (widget.tab != old.tab && widget.tab != null) setState(() => tab = _tabOf(widget.tab));
   }
 
   @override
@@ -167,7 +171,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
         return false;
       },
       child: MxPage(
-        onRefresh: () => tab == 'feed' ? load() : (boardKey.currentState?.load() ?? Future.value()),
+        onRefresh: () => switch (tab) {
+          'feed' => load(),
+          'ranks' => boardKey.currentState?.load() ?? Future.value(),
+          _ => challengesKey.currentState?.load() ?? Future.value(),
+        },
         children: [
           Header(
             'Community',
@@ -175,6 +183,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           ),
           Segmented(options: const [('feed', 'Feed'), ('ranks', 'Leaderboards')], value: tab, onChanged: (v) => setState(() => tab = v)),
           if (tab == 'ranks') Leaderboards(key: boardKey),
+          if (tab == 'challenges') Challenges(key: challengesKey),
           if (tab == 'feed') ...[
             TextField(
               onChanged: search,

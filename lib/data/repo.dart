@@ -381,6 +381,30 @@ class Repo {
     ];
   }
 
+  // ---- weekly challenges -----------------------------------------------------------
+
+  static Future<List<Challenge>> weekChallenges() async {
+    final rows = await _db.rpc('week_challenges') as List;
+    return [for (final r in rows.cast<Map>()) Challenge.fromRow(r.cast<String, dynamic>())];
+  }
+
+  static Future<void> joinChallenge(String id, bool join) => _db.rpc('join_challenge', params: {'p_challenge': id, 'p_join': join});
+
+  static Future<List<({int rank, String userId, String name, String? country, int value, bool isMe})>> challengeBoard(String id) async {
+    final rows = await _db.rpc('challenge_board', params: {'p_challenge': id, 'lim': 50}) as List;
+    return [
+      for (final r in rows.cast<Map>())
+        (
+          rank: (r['rank'] as num).toInt(),
+          userId: r['user_id'] as String,
+          name: r['name'] as String,
+          country: r['country'] as String?,
+          value: (r['progress'] as num).toInt(),
+          isMe: r['is_me'] as bool,
+        ),
+    ];
+  }
+
   // ---- account ----------------------------------------------------------------
 
   static Future<void> deleteAccount() async {

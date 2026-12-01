@@ -24,10 +24,11 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | **Notifications inbox**: cheers and new followers (created by the database), follow back, swipe to delete, unread badge on Home | ✅ new |
 | **Reminders on the phone**: workout reminder on training days, streak alert only if nothing is ticked, water every 2 h; times and days in Profile → Reminders | ✅ new |
 | **Strength ranks**: every main lift scored 1–1000 from your best set, body weight and sex; 8 tiers (Rookie → Legend), overall rank from your top 5 lifts, shown in Progress, the exercise library and athlete profiles | ✅ new |
-| **Leaderboards** (Community → Leaderboards): strength (overall or per lift), level and streak, among friends, your country or the world | ✅ new |
+| **Leaderboards** (Community → Ranks): strength (overall or per lift), level and streak, among friends, your country or the world | ✅ new |
 | **XP and levels**: XP for sets, workouts, lift bests, habits, meals, water, weigh-ins and posts; level card on Home | ✅ new |
 | **Daily quests**: 3 new quests a day on Home with Claim buttons | ✅ new |
 | **Medals**: 14 medals with progress (Profile → Home level card → Achievements); rank-ups, XP and medals shown after each workout | ✅ new |
+| **Weekly challenges** (Community → Challenges): 3 new challenges every Monday (workouts, sets, tonnes lifted, habits, food, water, weigh-ins, cheers), join, live standings, XP when finished | ✅ new |
 | **Muscle map** (Progress): front and back body coloured by sets in the last 7 days, or by strength tier; tap a muscle for its sets, best lift and matching exercises | ✅ new |
 | Server push (FCM/APNs) for cheers while the app is closed | ⏭ needs a Firebase project |
 | News | ⏸ on hold |
@@ -62,8 +63,9 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 5. `0005_progress_photos.sql` — private `progress-photos` storage bucket (one folder per user) and the photo list
 6. `0006_gamification.sql` — strength standards and scores, XP events, quests, medals, leaderboards and country
 7. `0007_exercise_library.sql` — 104 more exercises, 52 of them with strength standards
+8. `0008_challenges.sql` — weekly challenges, entries, standings
 
-All seven are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All eight are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 

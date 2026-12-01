@@ -36,6 +36,7 @@ const _xpRules = [
   ('Log a meal', 5),
   ('Reach your water goal', 20),
   ('Earn a medal', 100),
+  ('Finish a weekly challenge', 100),
 ];
 
 class AchievementsScreen extends StatefulWidget {
@@ -113,7 +114,11 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           Box(
             child: Col([
               for (final r in _xpRules) RowX([Expanded(child: Txt(r.$1, v: TV.body)), Txt('+${r.$2}', v: TV.bodyStrong, color: c.accentInk)]),
-              const Txt('Daily quests add 30–60 XP each. Sets, meals and lift bests have daily limits so XP stays fair.', v: TV.small, muted: true),
+              const Txt(
+                'Daily quests add 30–60 XP each; weekly challenges 100–200. Sets, meals and lift bests have daily limits so XP stays fair.',
+                v: TV.small,
+                muted: true,
+              ),
             ], gap: 10),
           ),
         ],

@@ -257,3 +257,37 @@ class Athlete {
   final int streak;
   bool isFollowing;
 }
+
+class Challenge {
+  Challenge({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.target,
+    required this.xp,
+    required this.endsAt,
+    required this.joined,
+    required this.progress,
+    required this.participants,
+    required this.completed,
+  });
+
+  final String id, title, description;
+  final int target, xp, progress;
+  final DateTime endsAt;
+  bool joined, completed;
+  int participants;
+
+  factory Challenge.fromRow(Map<String, dynamic> r) => Challenge(
+    id: r['id'] as String,
+    title: r['title'] as String,
+    description: r['description'] as String,
+    target: (r['target'] as num).toInt(),
+    xp: (r['xp'] as num).toInt(),
+    endsAt: DateTime.parse(r['ends_at'] as String).toLocal(),
+    joined: r['joined'] as bool,
+    progress: (r['progress'] as num).toInt(),
+    participants: (r['participants'] as num).toInt(),
+    completed: r['completed'] as bool,
+  );
+}
