@@ -179,7 +179,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
         children: [
           Header(
             'Community',
-            trailing: RoundButton(icon: Icons.edit_outlined, label: 'Post an update', filled: true, onTap: compose),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RoundButton(icon: Icons.group_add_outlined, label: 'Invite friends', onTap: () => context.push('/invite')),
+                const SizedBox(width: 8),
+                RoundButton(icon: Icons.edit_outlined, label: 'Post an update', filled: true, onTap: compose),
+              ],
+            ),
           ),
           Segmented(options: const [('feed', 'Feed'), ('ranks', 'Leaderboards')], value: tab, onChanged: (v) => setState(() => tab = v)),
           if (tab == 'ranks') Leaderboards(key: boardKey),

@@ -14,6 +14,7 @@ import '../logic/nutrition.dart';
 import '../logic/ranks.dart';
 import '../ui/game.dart';
 import '../ui/kit.dart';
+import '../ui/share_card.dart';
 import 'body_map_section.dart';
 import 'progress_sections.dart';
 
@@ -162,6 +163,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
           const Box(child: Txt('Log a weighted set of a main lift (bench, squat, deadlift, rows, presses…) to get your first rank.', muted: true))
         else ...[
           if (overall != null) _OverallCard(overall!, lifts: scores.length),
+          Builder(
+            builder: (context) => Btn(
+              'Share my ranks',
+              kind: BtnKind.secondary,
+              height: 44,
+              icon: Icons.ios_share_rounded,
+              onTap: () async {
+                final xp = await Repo.myStats().then((s) => s.xp).catchError((_) => 0);
+                if (!context.mounted) return;
+                shareCard(
+                  context,
+                  text: overall == null ? 'My lifts on MuscleX' : 'I’m ${tierFor(overall!).name} on MuscleX 💪',
+                  fileName: 'musclex-ranks.png',
+                  card: StrengthShareCard(
+                    accent: c.accent,
+                    name: p.name.isEmpty ? 'Athlete' : p.name,
+                    overall: overall,
+                    level: levelFor(xp).level,
+                    lifts: [for (final r in scores) (names[r.exerciseId] ?? r.exerciseId, r.score)],
+                  ),
+                );
+              },
+            ),
+          ),
           for (final r in scores)
             Box(
               padding: const EdgeInsets.all(14),

@@ -12,4 +12,7 @@ class Env {
 
   /// Open Food Facts asks apps to identify themselves.
   static const offUserAgent = String.fromEnvironment('OFF_USER_AGENT', defaultValue: 'MuscleX/1.0');
+
+  /// Store or website link added to invite and share messages once the app is published.
+  static const appLink = String.fromEnvironment('APP_LINK');
 }

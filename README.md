@@ -29,6 +29,8 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | **Daily quests**: 3 new quests a day on Home with Claim buttons | ✅ new |
 | **Medals**: 14 medals with progress (Profile → Home level card → Achievements); rank-ups, XP and medals shown after each workout | ✅ new |
 | **Weekly challenges** (Community → Challenges): 3 new challenges every Monday (workouts, sets, tonnes lifted, habits, food, water, weigh-ins, cheers), join, live standings, XP when finished | ✅ new |
+| **Invites**: personal 6-character code (Profile → Friends, or Community), share it; a friend who enters it in their first 14 days follows you back and you both get 100 XP | ✅ new |
+| **Share images**: workout summary card (time, volume, sets, PRs, rank-ups, streak) and strength rank card, shared to any app | ✅ new |
 | **Muscle map** (Progress): front and back body coloured by sets in the last 7 days, or by strength tier; tap a muscle for its sets, best lift and matching exercises | ✅ new |
 | Server push (FCM/APNs) for cheers while the app is closed | ⏭ needs a Firebase project |
 | News | ⏸ on hold |
@@ -50,6 +52,8 @@ To use a different Supabase project:
 flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
+Optional: `--dart-define=APP_LINK=https://...` adds your store or website link to invite and share messages.
+
 Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/api-key-signup) adds generic foods to search.
 
 ## Database
@@ -64,8 +68,9 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 6. `0006_gamification.sql` — strength standards and scores, XP events, quests, medals, leaderboards and country
 7. `0007_exercise_library.sql` — 104 more exercises, 52 of them with strength standards
 8. `0008_challenges.sql` — weekly challenges, entries, standings
+9. `0009_invites.sql` — invite codes and rewards
 
-All eight are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All nine are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 

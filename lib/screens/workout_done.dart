@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +12,7 @@ import '../logic/nutrition.dart';
 import '../logic/ranks.dart';
 import '../ui/game.dart';
 import '../ui/kit.dart';
+import '../ui/share_card.dart';
 
 class WorkoutSummary {
   const WorkoutSummary({
@@ -263,6 +265,30 @@ class _WorkoutDoneScreenState extends State<WorkoutDoneScreen> {
               ], gap: 14),
             ),
         ],
+        Builder(
+          builder: (context) => Btn(
+            'Share as image',
+            kind: BtnKind.secondary,
+            icon: Icons.image_outlined,
+            onTap: () => shareCard(
+              context,
+              text: 'Just finished ${s.title} on MuscleX 💪',
+              fileName: 'musclex-workout.png',
+              card: WorkoutShareCard(
+                accent: c.accent,
+                title: s.title,
+                date: DateFormat('EEEE d MMMM y').format(DateTime.now()),
+                stats: [('Time', '${s.duration.inMinutes} min'), ('Volume', fmtWeight(s.volumeKg, units, digits: 0)), ('Sets', '${s.sets}')],
+                highlights: [
+                  for (final r in s.records) 'New PR · ${r.$1} ${fmtWeight(r.$2, units)} × ${r.$3}',
+                  for (final u in s.gains?.rankUps ?? const <(String, int, String?)>[]) '${tierFor(u.$2).name} rank · ${u.$1}',
+                  if (s.gains != null && s.gains!.levelAfter > s.gains!.levelBefore) 'Reached level ${s.gains!.levelAfter}',
+                ],
+                streak: streak,
+              ),
+            ),
+          ),
+        ),
         Box(
           child: Col([
             RowX([

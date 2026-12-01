@@ -117,6 +117,9 @@ class ProfileScreen extends StatelessWidget {
             Toggle(label: 'Public progress', value: p.isPublic, onChanged: (v) => app.update((p) => p.isPublic = v)),
           ]),
         ]),
+        section('Friends', [
+          Btn('Invite friends · +100 XP each', kind: BtnKind.secondary, height: 48, icon: Icons.group_add_rounded, onTap: () => context.push('/invite')),
+        ]),
         section('Notifications', [
           Btn('Reminders', kind: BtnKind.secondary, height: 48, icon: Icons.alarm_rounded, onTap: () => context.push('/reminders')),
           Btn('Notification inbox', kind: BtnKind.secondary, height: 48, icon: Icons.notifications_none_rounded, onTap: () => context.push('/notifications')),

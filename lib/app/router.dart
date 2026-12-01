@@ -11,6 +11,7 @@ import '../screens/exercises.dart';
 import '../screens/food_diary.dart';
 import '../screens/food_log.dart';
 import '../screens/home.dart';
+import '../screens/invite.dart';
 import '../screens/meal_detail.dart';
 import '../screens/meals.dart';
 import '../screens/news.dart';
@@ -109,6 +110,7 @@ GoRouter buildRouter(AppState state) {
       GoRoute(path: '/water', builder: (_, _) => const WaterScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: '/invite', builder: (_, _) => const InviteScreen()),
       GoRoute(path: '/achievements', builder: (_, _) => const AchievementsScreen()),
       GoRoute(path: '/reminders', builder: (_, _) => const ReminderSettingsScreen()),
     ],

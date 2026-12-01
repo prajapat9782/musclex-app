@@ -405,6 +405,21 @@ class Repo {
     ];
   }
 
+  // ---- invites ------------------------------------------------------------------
+
+  static Future<({String code, int joined, String? invitedBy, bool canRedeem})> myInvite() async {
+    final r = (await _db.rpc('my_invite') as Map).cast<String, dynamic>();
+    return (
+      code: r['code'] as String,
+      joined: (r['joined'] as num).toInt(),
+      invitedBy: r['invited_by'] as String?,
+      canRedeem: (r['can_redeem'] as bool?) ?? false,
+    );
+  }
+
+  /// Returns the inviter's name.
+  static Future<String> redeemInvite(String code) async => await _db.rpc('redeem_invite', params: {'p_code': code}) as String;
+
   // ---- account ----------------------------------------------------------------
 
   static Future<void> deleteAccount() async {
