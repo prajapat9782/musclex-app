@@ -33,6 +33,7 @@ Built with **Flutter** (Android, iOS, web) and **Supabase** (sign-in, Postgres d
 | **Share images**: workout summary card (time, volume, sets, PRs, rank-ups, streak) and strength rank card, shared to any app | ✅ new |
 | **Health sync** (Profile → Apple Health / Health Connect): steps tick the 10,000-steps habit, weigh-ins from the last 30 days are imported, finished workouts are saved as strength training | ✅ new · needs a phone build to test |
 | **Muscle map** (Progress): front and back body coloured by sets in the last 7 days, or by strength tier; tap a muscle for its sets, best lift and matching exercises | ✅ new |
+| **Welcome notification**: every new athlete gets a welcome in their inbox after setup, pushed to their phone as soon as it's registered | ✅ new |
 | **Push notifications** (Firebase Cloud Messaging): cheers and new followers reach the phone even when the app is closed; shown with flutter_local_notifications while it's open; tapping opens the right screen | ✅ new · turns on when the Firebase files are added |
 | News | ⏸ on hold |
 
@@ -71,8 +72,9 @@ Optional: `--dart-define=USDA_API_KEY=...` (free from https://fdc.nal.usda.gov/a
 8. `0008_challenges.sql` — weekly challenges, entries, standings
 9. `0009_invites.sql` — invite codes and rewards
 10. `0010_push.sql` — device tokens and the trigger that calls the `push` Edge Function
+11. `0011_welcome.sql` — welcome notification for every new athlete
 
-All ten are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
+All eleven are already applied to `musculX`. For a new project, run them in the SQL editor in that order.
 
 ### Privacy model
 

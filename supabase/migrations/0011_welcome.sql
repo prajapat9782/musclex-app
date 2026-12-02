@@ -1,28 +1,16 @@
--- DRAFT, NOT APPLIED to musculX. Waiting for a decision on the welcome notification and email.
--- Move to supabase/migrations/ once approved and applied.
-
 -- Welcome for new athletes: when the profile is created (end of setup) they get
--- a "welcome" inbox notification (pushed to their phone) and a welcome email.
+-- a "welcome" inbox notification. Its push goes out right away if a phone is
+-- registered, otherwise when their first phone registers (within 2 days, if unread).
+-- (No welcome email.)
 
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check check (kind in ('cheer', 'follow', 'welcome'));
 
 create or replace function public.welcome_new_profile() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare secret text;
 begin
-  -- Inbox notification (its insert trigger sends the push if a phone is registered).
   insert into public.notifications (user_id, actor_id, kind) values (new.id, new.id, 'welcome')
   on conflict on constraint notifications_once do nothing;
-
-  -- Welcome email through the `welcome` Edge Function.
-  select s.decrypted_secret into secret from vault.decrypted_secrets s where s.name = 'push_webhook_secret';
-  perform net.http_post(
-    url := 'https://jetrqgmhlbhpieqoyyar.supabase.co/functions/v1/welcome',
-    body := jsonb_build_object('user_id', new.id),
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', secret),
-    timeout_milliseconds := 5000
-  );
   return new;
 exception when others then
   -- Never block sign-up because of the welcome.
@@ -34,8 +22,6 @@ drop trigger if exists profiles_welcome on public.profiles;
 create trigger profiles_welcome after insert on public.profiles
   for each row execute function public.welcome_new_profile();
 
--- New athletes usually allow notifications a little after setup, so the welcome
--- push is sent when their first phone registers (if they haven't read it yet).
 create or replace function public.register_device(p_token text, p_platform text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare

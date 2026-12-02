@@ -1,4 +1,4 @@
-// Sends a new inbox notification (cheer or follow) to the athlete's phones via
+// Sends a new inbox notification (welcome, cheer or follow) to the athlete's phones via
 // Firebase Cloud Messaging (HTTP v1).
 //
 // Called by the `notifications_push` database trigger with a secret header.
@@ -68,9 +68,21 @@ Deno.serve(async (req) => {
   if (!tokens?.length) return Response.json({ sent: 0 });
 
   const who = actor?.name?.trim() || "An athlete";
-  const title = n.kind === "cheer" ? `${who} cheered your post` : `${who} started following you`;
-  const body = n.kind === "cheer" ? (post?.title ?? "Keep it up!") : "Tap to see their journey and follow back.";
-  const route = n.kind === "cheer" ? "/notifications" : `/athlete/${n.actor_id}`;
+  let title: string, body: string, route: string;
+  if (n.kind === "welcome") {
+    const first = actor?.name?.trim().split(/\s+/)[0];
+    title = first ? `Welcome to MuscleX, ${first}! 💪` : "Welcome to MuscleX! 💪";
+    body = "Your plan is ready. Start your first workout and build your streak.";
+    route = "/home";
+  } else if (n.kind === "cheer") {
+    title = `${who} cheered your post`;
+    body = post?.title ?? "Keep it up!";
+    route = "/notifications";
+  } else {
+    title = `${who} started following you`;
+    body = "Tap to see their journey and follow back.";
+    route = `/athlete/${n.actor_id}`;
+  }
 
   const token = await accessToken(sa);
   let sent = 0;

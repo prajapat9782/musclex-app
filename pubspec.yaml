@@ -36,6 +36,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/logo_small.png
 
 # App icons: `dart run flutter_launcher_icons` (sources in assets/brand, made by make.py).
 flutter_launcher_icons:

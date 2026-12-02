@@ -98,7 +98,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Col([
               const Txt('You’re all caught up', v: TV.h2, align: TextAlign.center),
               Txt(
-                filter == 'follow' ? 'New followers will show up here.' : 'When athletes cheer your posts or follow you, it shows up here.',
+                filter == 'follow' ? 'New followers will show up here.' : 'Cheers, new followers and updates from MuscleX show up here.',
                 muted: true,
                 align: TextAlign.center,
               ),
@@ -118,10 +118,56 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   decoration: BoxDecoration(color: c.flameSoft, borderRadius: BorderRadius.circular(16)),
                   child: Icon(Icons.delete_outline_rounded, color: c.flame),
                 ),
-                child: _Row(n: n, onOpen: () => context.push('/athlete/${n['actor_id']}'), onFollowBack: () => followBack(n)),
+                child: n['kind'] == 'welcome'
+                    ? _WelcomeRow(n: n, onOpen: () => context.go('/home'))
+                    : _Row(n: n, onOpen: () => context.push('/athlete/${n['actor_id']}'), onFollowBack: () => followBack(n)),
               ),
           ],
       ],
+    );
+  }
+}
+
+/// The one-time welcome a new athlete gets after setup.
+class _WelcomeRow extends StatelessWidget {
+  const _WelcomeRow({required this.n, required this.onOpen});
+  final Map<String, dynamic> n;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mx;
+    final first = (n['actor_name'] as String).trim().split(RegExp(r'\s+')).first;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Box(
+        padding: const EdgeInsets.all(12),
+        radius: 16,
+        highlight: n['read_at'] == null,
+        onTap: onOpen,
+        child: RowX([
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset('assets/brand/logo_small.png', width: 44, height: 44, semanticLabel: 'MuscleX'),
+          ),
+          Expanded(
+            child: Col([
+              Txt(first == 'Athlete' ? 'Welcome to MuscleX! 💪' : 'Welcome to MuscleX, $first! 💪', v: TV.bodyStrong, size: 14),
+              const Txt('Your plan is ready. Start your first workout, tick a habit to begin your streak, and invite a friend.', v: TV.small),
+              Txt(timeAgo(DateTime.parse(n['created_at'] as String).toLocal()), v: TV.small, muted: true),
+            ], gap: 2),
+          ),
+          if (n['read_at'] == null)
+            Semantics(
+              label: 'Unread',
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: c.accentInk, shape: BoxShape.circle),
+              ),
+            ),
+        ], gap: 12),
+      ),
     );
   }
 }
